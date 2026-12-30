@@ -1,6 +1,6 @@
 # Periscope Depth
 
-Version 2.5 (shown as **v2.5** next to the title in the game). See the version history at the bottom.
+Version 2.6 (shown as **v2.6** next to the title in the game). See the version history at the bottom.
 
 A WW2 submarine stealth game, played through the periscope. North Atlantic, 1942: you command an Allied submarine on a campaign against the German surface fleet. Hunt warships, raid harbours and rescue downed airmen without being found.
 
@@ -94,6 +94,7 @@ The crew's lines are pre-recorded audio clips made with [Piper](https://github.c
 | Lookout | VCTK speaker p279 | VCTK corpus, CC BY 4.0 |
 
 ## Version history
+- **2.6** — Photorealistic rendering overhaul: real-time WebGL North Atlantic ocean with multi-octave swells, Fresnel sky reflections, subsurface scattering, sun/moon glitter and whitecaps; volumetric self-shadowed cloud decks; 3D-shaded warships with waterline reflections, anti-fouling boot-topping, Baltic/Atlantic camouflage, weathering and frothy wakes; refractive water droplets, coated-glass optics, and machined brass control-room gauges.
 - **2.5** — Fix: buying refit upgrades no longer jumps the end-of-mission screen to the bottom.
 - **2.4** — Controls regrouped into the boat's stations (Periscope, Torpedo firing, Helm & engines, Diving, Sonar & nav), each with a brass nameplate, plain-English labels with captions, indicator lamps, an engine-telegraph readout and hover tooltips.
 - **2.3** — Named crew with experience and injuries; time of day passes and weather changes during missions; captain's patrol report with periscope photographs; 18 achievements; control room view; game controller support; phone vibration; sideways phone layout.
