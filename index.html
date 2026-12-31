@@ -229,6 +229,16 @@
     #toasts{width:46%;top:6px;bottom:auto} #cine{width:40%;top:auto;bottom:8px} #tut{width:56%;top:auto;bottom:8px;font-size:12px}
     .cols{grid-template-columns:1fr 1fr}
   }
+  #tdcBar{position:absolute;left:50%;transform:translateX(-50%);bottom:10px;display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:9px;
+    background:linear-gradient(180deg,rgba(22,30,27,.94),rgba(10,14,13,.96));border:1px solid rgba(201,164,92,.55);box-shadow:0 8px 26px rgba(0,0,0,.78);z-index:4;font-family:var(--mono);font-size:12px}
+  #tdcBar .tdc-g{display:flex;align-items:center;gap:4px}
+  #tdcBar label{font-family:var(--body);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--brass);margin-right:2px}
+  #tdcBar button{font-family:var(--mono);font-size:12px;width:22px;height:22px;border-radius:5px;border:1px solid var(--line);background:#1b2523;color:var(--paper);cursor:pointer;padding:0;line-height:1}
+  #tdcBar button:hover{border-color:var(--brass);color:#f1d79a}
+  #tdcBar b{color:#f1d79a;min-width:44px;text-align:center}
+  .photo-dl{display:block;margin:4px auto 0;font-family:var(--mono);font-size:10.5px;padding:3px 7px;border-radius:4px;border:1px solid #8a6e3a;background:#261f12;color:#f1d79a;cursor:pointer;text-decoration:none;text-align:center}
+  .photo-dl:hover{background:#3a2f1a}
+  @media (min-width:761px){ .cb{padding:4px 5px;min-width:36px;font-size:12px} .cb small.cap{font-size:9px} .cb.fire{min-width:56px;font-size:15px} .cb.lamp::after{top:3px;right:3px;width:4px;height:4px} .sbtns{gap:2.5px} #controls{gap:4px} .stn{padding:3px 4px 4px} .stn h4{font-size:8.5px;padding:0 5px} }
   @media (prefers-reduced-motion:reduce){#detState.danger{animation:none} .toast{animation:none}}
 </style>
 </head>
@@ -259,7 +269,8 @@
       <div class="lbl">Torpedo Room</div>
       <div id="tubes"></div>
       <div class="row">Reserve <b id="reserveTxt" class="num">10</b></div>
-      <div class="row">Type <b id="ttypeTxt">Steam</b></div>
+      <div class="row">Type · Det <b id="ttypeTxt">Steam · Cnt</b></div>
+      <div class="row opt">Salvo <b id="salvoTxt">1× · 2°</b></div>
       <div class="row opt">Deck gun <b id="gunTxt" class="num">40 shells</b></div>
       <div class="row opt">Firing solution <b id="solTxt">No target</b></div>
     </section>
@@ -267,6 +278,7 @@
     <section class="panel" id="pBoat">
       <div class="lbl">Control Room</div>
       <div class="row">Depth <b id="depthTxt" class="num">14 m</b></div>
+      <div class="row opt">Layer <b id="layerTxt" class="num">50 m</b></div>
       <div class="row">Speed <b id="speedTxt">Ahead Slow</b></div>
       <div class="row">Batt · Air <b id="battTxt" class="num">100 · 100</b></div>
       <div id="compassRow">
@@ -291,6 +303,12 @@
     <div id="mapWrap" title="Plotting table (tap or M to enlarge)"><canvas id="map" aria-label="Plotting table"></canvas></div>
     <div id="cine" hidden><canvas id="cineCv" aria-label="Close-up of a sinking ship"></canvas><div id="cineCap"></div><button id="cineX" aria-label="Close the close-up">✕</button></div>
     <div id="tut" hidden><div id="tutStep"></div><div id="tutText"></div><button id="tutSkip">Skip training</button></div>
+    <div id="tdcBar" hidden aria-label="Manual Torpedo Data Computer">
+      <div class="tdc-g"><label>TDC SPD</label><button data-tdc="spd:-2">−</button><b id="tdcSpd">12 kn</b><button data-tdc="spd:2">+</button></div>
+      <div class="tdc-g"><label>AoB</label><button data-tdc="aob:-10">−</button><b id="tdcAob">90° S</b><button data-tdc="aob:10">+</button></div>
+      <div class="tdc-g"><label>FAN</label><button data-tdc="spr:-1">−</button><b id="tdcSpr">2°</b><button data-tdc="spr:1">+</button></div>
+      <div class="tdc-g"><label>LEAD</label><b id="tdcLead">0.0°</b></div>
+    </div>
     <div id="toasts"></div>
     <div id="overlay"></div>
   </main>
@@ -300,12 +318,15 @@
       <button class="cb" data-hold="scopeL" title="Turn the periscope left (or drag the view)">&#9664; Turn<small class="cap">look left</small><kbd>&larr;</kbd></button>
       <button class="cb" data-hold="scopeR" title="Turn the periscope right (or drag the view)">Turn &#9654;<small class="cap">look right</small><kbd>&rarr;</kbd></button>
       <button class="cb lamp" data-act="zoom" id="bZoom" title="Switch the periscope between 1.5× and 6× magnification">Zoom<small class="cap" id="zoomCap">1.5×</small><kbd>Z</kbd></button>
+      <button class="cb lamp" data-act="stadim" id="bStadim" title="Split-image optical stadimeter rangefinder">Range<small class="cap">stadimeter</small><kbd>F</kbd></button>
       <button class="cb lamp" data-act="scope" id="bScope" title="Raise or lower the periscope. Lowered, the enemy can't see it.">Lower<small class="cap">periscope</small><kbd>Q</kbd></button>
     </div></section>
     <section class="stn st-fire" aria-label="Torpedo firing panel"><h4>Torpedo firing</h4><div class="sbtns">
-      <button class="cb fire" data-act="fire" id="bFire" title="Fire a torpedo along the periscope bearing">FIRE<kbd>SPACE</kbd></button>
-      <button class="cb" data-act="ttype" id="bTtype" title="Choose steam (fast, visible trail) or electric (no trail, slower) torpedoes">Steam<small class="cap">torpedo type</small><kbd>X</kbd></button>
-      <button class="cb lamp dim" data-act="gun" id="bGun" title="Fire the deck gun. Only works on the surface.">Deck gun<small class="cap">surfaced only</small><kbd>G</kbd></button>
+      <button class="cb fire" data-act="fire" id="bFire" title="Fire a torpedo or fan salvo along the periscope bearing">FIRE<kbd>SPACE</kbd></button>
+      <button class="cb" data-act="ttype" id="bTtype" title="Choose steam (fast, visible trail) or electric (no trail, slower) torpedoes">Steam<small class="cap">propulsion</small><kbd>X</kbd></button>
+      <button class="cb" data-act="salvo" id="bSalvo" title="Cycle torpedo salvo size: 1, 2 or 3 torpedo fan spread">1× Fan<small class="cap">salvo</small><kbd>E</kbd></button>
+      <button class="cb lamp" data-act="det" id="bDet" title="Switch Contact vs Magnetic keel detonator (+45% damage under big hulls)">Contact<small class="cap">detonator</small><kbd>B</kbd></button>
+      <button class="cb lamp dim" data-act="gun" id="bGun" title="Fire the deck gun. Only works on the surface.">Deck gun<small class="cap">surfaced</small><kbd>G</kbd></button>
     </div></section>
     <section class="stn st-helm" aria-label="Helm and engine telegraph"><h4>Helm &amp; engines</h4><div class="sbtns">
       <button class="cb" data-hold="port" title="Hold to turn the boat to port (left)">&#9664; Port<small class="cap">steer left</small><kbd>A</kbd></button>
@@ -315,12 +336,13 @@
       <button class="cb" data-act="faster" title="Ring up one speed on the engine telegraph. Faster is louder.">&#9650; Faster<small class="cap">louder</small><kbd>W</kbd></button>
     </div></section>
     <section class="stn st-dive" aria-label="Diving station"><h4>Diving</h4><div class="sbtns">
-      <button class="cb lamp" data-act="dive" id="bDive" title="Dive to 70 m, under the layer where sonar struggles, or rise back to periscope depth">Go deep<small class="cap">70 m</small><kbd>C</kbd></button>
+      <button class="cb lamp" data-act="dive" id="bDive" title="Dive below the thermal layer (or bottom on the seabed in harbours), or rise to periscope depth">Go deep<small class="cap">70 m</small><kbd>C</kbd></button>
       <button class="cb lamp red" data-act="surface" id="bSurf" title="Surface to recharge battery and air and use the deck gun, or dive again">Surface<small class="cap">recharge</small><kbd>V</kbd></button>
+      <button class="cb" data-act="decoy" id="bDecoy" title="Drop a Pillenwerfer acoustic bubble decoy to lure enemy sonar and torpedoes">Decoy<small class="cap" id="decoyCap">4 left</small><kbd>K</kbd></button>
     </div></section>
     <section class="stn st-sonar" aria-label="Sonar and navigation"><h4>Sonar &amp; nav</h4><div class="sbtns">
-      <button class="cb lamp" data-act="hydro" id="bHydro" title="Hydrophone station: listen for ships all around">Listen<small class="cap">hydrophones</small><kbd>H</kbd></button>
-      <button class="cb lamp" data-act="room" id="bRoom" title="Switch to the control room view: gauges and crew">Ctrl room<small class="cap">gauges</small><kbd>R</kbd></button>
+      <button class="cb lamp" data-act="hydro" id="bHydro" title="Hydrophone station: binaural 3D listening dial">Listen<small class="cap">hydrophones</small><kbd>H</kbd></button>
+      <button class="cb lamp" data-act="room" id="bRoom" title="Interactive control room view: gauges, TDC and crew">Ctrl room<small class="cap">interactive</small><kbd>R</kbd></button>
       <button class="cb lamp" data-act="time" id="bTime" title="Speed up time while nobody is hunting you">Time 1&times;<small class="cap">speed up</small><kbd>T</kbd></button>
     </div></section>
   </nav>
@@ -344,7 +366,7 @@ const fmt = n => Math.round(n).toLocaleString('en-US');
 const pad3 = n => String(Math.round(wrap360(n))%360).padStart(3,'0');
 function gauss(){ return (Math.random()+Math.random()+Math.random()-1.5)/0.5; }
 const MONO = "'Share Tech Mono', ui-monospace, Menlo, monospace";
-const VERSION = 'v2.7';
+const VERSION = 'v3.0';
 
 /* ================= constants ================= */
 const SCOPE_DEPTH = 14, DEEP = 70, MAX_SCOPE_DEPTH = 17, MAX_FIRE_DEPTH = 22;
@@ -364,9 +386,10 @@ const GUNHITS = {patrol:3,tboat:5,destroyer:7,merchant:6,tanker:10,lcruiser:16,h
 const turnTo = (h,t,m) => wrap360(h+clamp(wrap180(t-h),-m,m));
 
 const DIFFS = {
-  easy:   {name:'Easy',    det:.65, dmg:.6,  aim:true,  solve:1.4, desc:'Lookouts are sleepy and depth charges hurt less. The ◆ AIM marker shows where to shoot.'},
-  normal: {name:'Normal',  det:1,   dmg:1,   aim:true,  solve:1,   desc:'The intended experience. The ◆ AIM marker shows where to shoot.'},
-  veteran:{name:'Veteran', det:1.3, dmg:1.3, aim:false, solve:.8,  desc:'Sharp lookouts, deadly depth charges, and no ◆ AIM marker. Use the lead angle the crew calls out.'},
+  easy:    {name:'Easy',          det:.65, dmg:.6,  aim:true,  tdc:false, solve:1.4, desc:'Lookouts are sleepy and depth charges hurt less. The ◆ AIM marker shows where to shoot.'},
+  normal:  {name:'Normal',        det:1,   dmg:1,   aim:true,  tdc:false, solve:1,   desc:'The intended experience. The ◆ AIM marker shows where to shoot.'},
+  captain: {name:'Captain (TDC)', det:1.12,dmg:1.12,aim:false, tdc:true,  solve:.95, desc:'Manual Torpedo Data Computer: dial in target speed and Angle on Bow yourself to compute your firing lead.'},
+  veteran: {name:'Veteran',       det:1.3, dmg:1.3, aim:false, tdc:false, solve:.8,  desc:'Sharp lookouts, deadly depth charges, and no ◆ AIM marker. Use the lead angle the crew calls out.'},
 };
 const WEATHER = {
   clear:{name:'Clear',  vis:1,   enemy:1,   hear:1,   swell:1,   rain:false, fog:0},
@@ -488,11 +511,12 @@ const CAMPAIGN = [
   {type:'rescue', name:'Downed Airmen', night:false, wx:'rain', targets:[], escorts:['patrol','patrol','tboat']},
   {type:'convoy', name:'Night Run', night:true, wx:'clear', targets:['hcruiser'], escorts:['destroyer','tboat'], spd:7},
   {type:'harbor', name:'The Anchorage', night:true, wx:'fog', targets:['tanker','lcruiser'], escorts:['patrol','tboat']},
-  {type:'convoy', name:'Heavy Weather', night:false, wx:'rough', targets:['hcruiser','lcruiser'], escorts:['destroyer','destroyer','tboat'], spd:7.5, neutrals:1},
+  {type:'convoy', name:'Heavy Weather', night:false, wx:'rough', targets:['hcruiser','lcruiser'], escorts:['destroyer','destroyer','tboat'], spd:7.5, neutrals:1, qship:true},
   {type:'battleship', name:'The Big One', night:false, wx:'clear', targets:['battleship'], escorts:['destroyer','destroyer','destroyer'], spd:8},
   {type:'convoy', name:'Wolf Hour', night:true, wx:'rain', targets:['hcruiser','tanker','lcruiser'], escorts:['destroyer','destroyer','tboat','patrol'], spd:7.5, neutrals:1},
   {type:'duel', name:'Grey Wolf', night:true, wx:'clear', targets:['uboat'], escorts:[]},
-  {type:'convoy', name:'Neutral Waters', night:false, wx:'clear', targets:['tanker','lcruiser'], escorts:['destroyer','tboat'], spd:7, neutrals:2},
+  {type:'convoy', name:'Neutral Waters', night:false, wx:'clear', targets:['tanker','lcruiser'], escorts:['destroyer','tboat'], spd:7, neutrals:2, qship:true},
+  {type:'convoy', name:'Arctic Gate', night:false, wx:'rough', targets:['hcruiser','tanker'], escorts:['destroyer','destroyer','tboat'], spd:7.5, arctic:true},
 ];
 function missionSpec(n){
   if (n<=CAMPAIGN.length) return CAMPAIGN[n-1];
@@ -502,16 +526,21 @@ function missionSpec(n){
   let targets=[]; if(type==='battleship') targets=['battleship'];
   else if(type==='duel'){ targets=['uboat']; escorts.length=Math.min(1,Math.floor(k/3)); escorts.fill('patrol'); }
   else if(type!=='rescue') for(let i=0;i<nt;i++) targets.push(pick(['lcruiser','hcruiser','tanker','hcruiser']));
-  const name=pick(['Grey','Iron','Cold','Silent','Long','Black','Wolf'])+' '+pick(['Watch','Tide','Hunt','Patrol','Water','Passage']);
-  return {type, name, night:type==='duel'?true:Math.random()<.45, wx:pick(['clear','clear','fog','rain','rough']), targets, escorts, spd:8, neutrals:type==='convoy'&&Math.random()<.5?1:0};
+  const arctic = type!=='harbor' && Math.random()<.28;
+  const neutrals = type==='convoy'&&Math.random()<.5?1:0;
+  const name=pick(arctic?['Arctic','Ice','Polar','Barents','Frost']:['Grey','Iron','Cold','Silent','Long','Black','Wolf'])+' '+pick(['Watch','Tide','Hunt','Patrol','Water','Passage']);
+  return {type, name, night:type==='duel'?true:Math.random()<.45, wx:pick(['clear','clear','fog','rain','rough']), targets, escorts, spd:8, neutrals, qship:neutrals>0&&Math.random()<.5, arctic};
 }
 const T_OFF = [[0,0],[-480,0],[-240,390],[-720,-390]];
 const E_OFF = [[760,0],[150,660],[150,-660],[-1150,0],[-620,720],[-620,-720]];
 
 /* ================= state ================= */
 const G = {
-  state:'title', level:1, total:0, best:0, merit:0, t:0, rt:0, ts:1, zoom:false, fov:36,
+  state:'title', level:1, total:0, best:0, merit:0, t:0, rt:0, ts:1, zoom:false, fov:36, focusBlur:0, stadim:false, stadimOff:0,
   night:false, wx:WEATHER.clear, sub:null, group:null, ships:[], torps:[], charges:[], fx:[], booms:[], flares:[], mines:[],
+  decoys:[], decoyAmmo:4, bergs:[], batteries:[], slicks:[], debris:[], intel:[], radioT:999,
+  salvo:1, spread:2, det:'contact', salvoQ:[], tdc:{spd:12, aob:90, open:false},
+  layer:50, seabed:0, creakT:12, dripT:4, roomHot:[],
   tubes:[], reserve:RESERVE, scopeBrg:0, shake:0, hurt:0, wet:0, mapBig:false,
   lock:null, stats:null, endT:-1, endReason:'', maxAlert:0, fireCd:0,
   sunBrg:0, clouds:[], stars:[], gunWarned:0, wind:{x:3,y:0},
@@ -537,18 +566,20 @@ function mkShip(type, role, x, y, h, v, off){
   return {T, role, off, x, y, h, v, hp:T.hp, alert:0, lk:null,
     sinking:0, sunk:false, escaped:false, ph:Math.random()*TAU, pingT:rnd(2,6), dcCd:0, dcQ:0, dcT:0, gunT:rnd(2,4), ramCd:0,
     seenT:-999, seenX:x, seenY:y, seenH:h, sol:0, obsT:-999, evadeT:0, evadeH:0, fixT:-999, jit:rnd(-3,3), spotted:new Set(),
-    tilt:Math.random()<.5?1:-1, smokeT:0, fsT:rnd(0,.5), trail:[], trailD:0, listenT:0, listenCd:rnd(18,30), flareCd:rnd(5,15), mode:'', rot:0, idd:false, dep:0};
+    tilt:Math.random()<.5?1:-1, smokeT:0, fsT:rnd(0,.5), trail:[], trailD:0, listenT:0, listenCd:rnd(18,30), flareCd:rnd(5,15), mode:'', rot:0, idd:false, dep:0,
+    turA:0, broken:false, breakAt:T.tons>=2000?rnd(.18,.38):2, searchBrg:rnd(0,360), qship:false, qshipRevealed:false, slickDone:false};
 }
 
 function newCareer(diff){
   G.level=1; G.total=0; G.merit=0; G.diff=diff||'normal'; G.up={motors:0,scope:0,reload:0,torps:0,hull:0,battery:0};
   G.career=careerFix({});
-  G.sub = {x:0,y:0,h:0,spd:3,set:1,depth:SCOPE_DEPTH,dTarget:SCOPE_DEPTH,scopeWant:true,scope:1,upT:0,hull:100,batt:100,air:100};
+  G.sub = {x:0,y:0,h:0,spd:3,set:1,depth:SCOPE_DEPTH,dTarget:SCOPE_DEPTH,scopeWant:true,scope:1,upT:0,hull:100,batt:100,air:100,bottomed:false};
   resupply();
 }
 function resupply(){
   G.tubes = [0,1,2,3].map(()=>({ready:true,t:0}));
   G.reserve = RESERVE + 2*G.up.torps;
+  G.decoyAmmo = 4;
 }
 function setupMission(n,spec){
   const M = spec||missionSpec(n); G.mis=M;
@@ -557,10 +588,15 @@ function setupMission(n,spec){
   G.light=dayLight(G.tod); G.night=M.night; G.palL=-1;
   G.wxNext = M.type!=='training' && Math.random()<.45 ? {at:rnd(150,420), to:pick(WX_CHANGE[M.wx])} : null;
   G.t=0; G.ts=1; G.ships=[]; G.torps=[]; G.charges=[]; G.fx=[]; G.booms=[]; G.flares=[]; G.mines=[]; G.lock=null; G.endT=-1;
+  G.decoys=[]; G.bergs=[]; G.batteries=[]; G.slicks=[]; G.debris=[]; G.intel=[]; G.salvoQ=[]; G.stadim=false; G.focusBlur=0;
+  G.layer = M.type==='training' ? 48 : Math.round(rnd(42,58));
+  G.seabed = M.type==='harbor' ? Math.round(rnd(54,65)) : 0;
+  G.radioT = M.type==='training' ? 1e9 : rnd(35,65);
+  G.tdc.open = !!(D()&&D().tdc);
   G.land=null; G.raft=null; G.cine=null; $('cine').hidden=true; toastsEl.innerHTML=''; TQ.length=0; VO.last={};
-  G.stats = {fired:0,hits:0,detected:false,sunk:[],escaped:0,tons:0,rescued:false,captured:false,neutral:0,gunKills:0,uboat:0,battleship:0,elecKill:false,dcs:0,lost:[],hurt:[]};
+  G.stats = {fired:0,hits:0,detected:false,sunk:[],escaped:0,tons:0,rescued:false,captured:false,neutral:0,gunKills:0,uboat:0,battleship:0,elecKill:false,dcs:0,lost:[],hurt:[],qships:0};
   G.sys={scope:0,motors:0,flood:0}; G.gunAmmo=GUN_AMMO; G.gunCd=0; G.shells=[]; G.eshells=[]; G.planes=[]; G.hydro=false; G.ttype='steam'; G.planeT=rnd(50,110); G.zoom=false;
-  const s=G.sub; s.x=0; s.y=0; s.depth=SCOPE_DEPTH; s.dTarget=SCOPE_DEPTH; s.scopeWant=true; s.scope=1; s.upT=0; s.set=1; s.spd=3; s.batt=100; s.air=100;
+  const s=G.sub; s.x=0; s.y=0; s.depth=SCOPE_DEPTH; s.dTarget=SCOPE_DEPTH; s.scopeWant=true; s.scope=1; s.upT=0; s.set=1; s.spd=3; s.batt=100; s.air=100; s.bottomed=false;
   const ang = rnd(0,360), ux=Math.sin(ang*D2R), uy=Math.cos(ang*D2R);
   const wa=rnd(0,TAU), ws=G.wx===WEATHER.rough?7:rnd(2,5); G.wind={x:Math.sin(wa)*ws,y:Math.cos(wa)*ws};
   if(M.type==='convoy'||M.type==='battleship'){
@@ -569,9 +605,11 @@ function setupMission(n,spec){
     G.group = {x:ux*R, y:uy*R, h, baseH:h, tgtH:h, spd:M.spd, cur:M.spd, zigT:rnd(15,30), side:1, alarmed:false};
     M.targets.forEach((t,i)=>{ const p=offsetPos(G.group,...T_OFF[i%T_OFF.length]); G.ships.push(mkShip(t,'target',p.x,p.y,h,M.spd,T_OFF[i%T_OFF.length])); });
     M.escorts.forEach((t,i)=>{ const p=offsetPos(G.group,...E_OFF[i%E_OFF.length]); G.ships.push(mkShip(t,'escort',p.x,p.y,h,M.spd,E_OFF[i%E_OFF.length])); });
-    // neutral merchantmen on their own courses through the area
+    // neutral merchantmen (and occasionally a disguised German Q-ship raider!)
     for(let i=0;i<(M.neutrals||0);i++){ const a=ang+rnd(-70,70)+180*(i%2), r=rnd(3300,4300), nx=Math.sin(a*D2R)*r, ny=Math.cos(a*D2R)*r;
-      const nh=wrap360(brgTo(nx,ny,0,0)+rnd(14,28)*(Math.random()<.5?-1:1)); const e=mkShip('merchant','neutral',nx,ny,nh,5,[0,0]); e.straight=true; e.cruise=5; G.ships.push(e); }
+      const nh=wrap360(brgTo(nx,ny,0,0)+rnd(14,28)*(Math.random()<.5?-1:1)); const e=mkShip('merchant','neutral',nx,ny,nh,5,[0,0]); e.straight=true; e.cruise=5;
+      if(M.qship && i===0) e.qship=true;
+      G.ships.push(e); }
   } else {
     G.group = {x:0,y:0,h:0,baseH:0,tgtH:0,spd:0,cur:0,zigT:1e9,side:1,alarmed:false,fixed:true};
     if(M.type==='harbor'){
@@ -580,6 +618,11 @@ function setupMission(n,spec){
       const tx=Math.cos(ang*D2R), ty=-Math.sin(ang*D2R); // along the coast
       M.targets.forEach((t,i)=>{ const o=(i-(M.targets.length-1)/2)*420; const e=mkShip(t,'target',hx+tx*o+ux*rnd(-60,120),hy+ty*o+uy*rnd(-60,120),wrap360(ang+90+rnd(-25,25)),0,[0,0]); e.anchored=true; G.ships.push(e); });
       M.escorts.forEach((t,i)=>{ const e=mkShip(t,'escort',hx-ux*450,hy-uy*450,0,4,[0,0]); e.patrol={cx:hx-ux*450,cy:hy-uy*450,r:850+i*180,a:rnd(0,TAU),dir:i%2?1:-1}; G.ships.push(e); });
+      // two coastal headland searchlights & shore batteries
+      for(const side of [-1,1]){
+        const bx=G.land.px+tx*side*920, by=G.land.py+ty*side*920;
+        G.batteries.push({x:bx,y:by,z:28,brg:wrap360(ang+180+side*25),baseBrg:wrap360(ang+180),dir:side,gunT:rnd(3,6)});
+      }
       // minefield across the approach, with one gap
       const mx=hx-ux*1500, my=hy-uy*1500, gap=rnd(-700,700);
       for(let o=-1300;o<=1300;o+=55){ if(Math.abs(o-gap)<110) continue;
@@ -596,6 +639,13 @@ function setupMission(n,spec){
       const R=2500, rx=ux*R, ry=uy*R;
       G.raft={x:rx,y:ry,prog:0,done:false,lost:false,cap:0};
       M.escorts.forEach((t,i)=>{ const a=rnd(0,TAU), r=1300+i*200; const e=mkShip(t,'escort',rx+Math.sin(a)*r,ry+Math.cos(a)*r,0,4,[0,0]); e.patrol={cx:rx,cy:ry,r,a,dir:i%2?1:-1,shrink:true}; G.ships.push(e); });
+    }
+  }
+  // Arctic drifting icebergs (provide concealment & collision hazards)
+  if(M.arctic){
+    for(let i=0;i<11;i++){
+      const ba=ang+rnd(-120,120), br=rnd(750,4800);
+      G.bergs.push({x:Math.sin(ba*D2R)*br, y:Math.cos(ba*D2R)*br, r:rnd(32,78), h:rnd(18,46), seed:i*17.3+rnd(0,9), rot:rnd(0,TAU)});
     }
   }
   s.h = wrap360(ang + rnd(-40,40));
@@ -629,12 +679,16 @@ function auInit(){
   const o=a.createOscillator(); o.type='sawtooth'; o.frequency.value=44;
   const lp2=a.createBiquadFilter(); lp2.type='lowpass'; lp2.frequency.value=140;
   AU.eng=a.createGain(); AU.eng.gain.value=0; o.connect(lp2).connect(AU.eng).connect(AU.master); o.start(); AU.engO=o;
-  // enemy screws: chug-chug through the hull
+  // enemy screws: chug-chug through the hull with 3D binaural stereo panning on hydrophone
   const so=a.createOscillator(); so.type='square'; so.frequency.value=58;
   const lp3=a.createBiquadFilter(); lp3.type='lowpass'; lp3.frequency.value=240;
   const am=a.createGain(); am.gain.value=.5;
   const lfo=a.createOscillator(); lfo.frequency.value=4; const lg=a.createGain(); lg.gain.value=.5; lfo.connect(lg).connect(am.gain); lfo.start();
-  AU.screw=a.createGain(); AU.screw.gain.value=0; so.connect(lp3).connect(am).connect(AU.screw).connect(AU.master); so.start(); AU.lfo=lfo;
+  AU.screw=a.createGain(); AU.screw.gain.value=0;
+  AU.pan = a.createStereoPanner ? a.createStereoPanner() : null;
+  if(AU.pan){ so.connect(lp3).connect(am).connect(AU.screw).connect(AU.pan).connect(AU.master); }
+  else { so.connect(lp3).connect(am).connect(AU.screw).connect(AU.master); }
+  so.start(); AU.lfo=lfo;
   // music bus and a tension heartbeat
   const mlp=a.createBiquadFilter(); mlp.type='lowpass'; mlp.frequency.value=900;
   AU.mus=a.createGain(); AU.mus.gain.value=G.opt.music?1:0; mlp.connect(AU.mus).connect(AU.master); AU.musIn=mlp;
@@ -680,12 +734,29 @@ const S = {
     for(let i=0;i<4+Math.round(sz);i++) tone('sawtooth',rnd(40,75),t+rnd(1.2,3.2),rnd(.6,1.4),.05*v,rnd(28,40),uw);
   },
   dc(v,close){ if(!AU.ctx) return; const t=AU.ctx.currentTime, uw=AU.uw, cut=lerp(140,420,close);
-    tone('sine',48,t,2.4,.9*v,20,uw); noise(t,3.4,.8*v,'lowpass',cut,40,uw);
-    tone('sine',36,t+.34,1.6,.5*v,18,uw); noise(t+.32,2,.4*v,'lowpass',cut*.7,35,uw);
+    // sharp muffled underwater shockwave crack arriving just ahead of the rolling blast
+    tone('triangle',185,t,.09,.45*v,42,uw);
+    const t2=t+.08;
+    tone('sine',48,t2,2.4,.9*v,20,uw); noise(t2,3.4,.8*v,'lowpass',cut,40,uw);
+    tone('sine',36,t2+.34,1.6,.5*v,18,uw); noise(t2+.32,2,.4*v,'lowpass',cut*.7,35,uw);
     if(close>.35){
-      for(let i=0;i<5;i++) tone('triangle',rnd(130,260),t+rnd(.05,.6),rnd(.12,.3),.14*v*close,rnd(70,110),uw);
-      tone('sawtooth',rnd(55,80),t+.5,1.6,.07*v*close,rnd(40,50),uw);
+      for(let i=0;i<5;i++) tone('triangle',rnd(130,260),t2+rnd(.05,.6),rnd(.12,.3),.14*v*close,rnd(70,110),uw);
+      tone('sawtooth',rnd(55,80),t2+.5,1.6,.07*v*close,rnd(40,50),uw);
     }
+  },
+  creak(v=.5){ if(!AU.ctx) return; const t=AU.ctx.currentTime;
+    const f0=rnd(52,96); tone('sawtooth',f0,t,rnd(.9,1.8),.045*v,f0*rnd(.65,.85),AU.uw);
+    tone('triangle',f0*2.1,t+.15,rnd(.3,.7),.025*v,f0*1.6,AU.uw);
+  },
+  drip(v=.4){ if(!AU.ctx) return; const t=AU.ctx.currentTime;
+    const f=rnd(950,1550); tone('sine',f,t,.06,.04*v,f*1.45);
+  },
+  decoy(){ if(!AU.ctx) return; const t=AU.ctx.currentTime, uw=AU.uw;
+    tone('sine',120,t,.25,.38,55,uw); noise(t+.05,1.8,.28,'bandpass',750,320,uw);
+    for(let i=0;i<10;i++) tone('sine',rnd(260,540),t+.1+i*.12,.09,.06,rnd(140,220),uw);
+  },
+  radio(){ if(!AU.ctx) return; const t=AU.ctx.currentTime;
+    const pat=[0,.09,.18,.32,.41]; pat.forEach((o,i)=>tone('sine',820,t+o,i===3?.11:.055,.045));
   },
   flare(v){ if(!AU.ctx) return; const t=AU.ctx.currentTime; noise(t,.5,.25*v,'lowpass',500,120,AU.uw); tone('sine',90,t,.3,.2*v,50,AU.uw); },
   // our own deck gun, fired from the open bridge: a sharp crack, a heavy boom and the echo rolling back off the sea
@@ -744,16 +815,25 @@ function auUpdate(){
   if(!AU.ctx) return;
   const s=G.sub, play=G.state==='play';
   const surf=s.depth<2;
-  AU.eng.gain.value = play ? (surf ? .07 : .05*Math.pow(s.spd/MAXSPD,1.5)) : 0;
+  AU.eng.gain.value = play && !s.bottomed ? (surf ? .07 : .05*Math.pow(s.spd/MAXSPD,1.5)) : 0;
   AU.engO.frequency.value = surf ? 30+s.spd*3 : 38+s.spd*4;
   let pg=0; if(play && scopeExposed()) for(const p of G.planes){ pg=Math.max(pg,clamp(1-dist(s.x,s.y,p.x,p.y)/6000,0,1)); }
   AU.plane.gain.value=.06*pg*pg; AU.planeO.frequency.value=86+pg*12;
-  AU.sea.gain.value = .045*(G.wx.rain?2:1)*(G.wx.swell>2?1.6:1);
-  let best=0, bv=0;
+  AU.sea.gain.value = .045*(G.wx.rain?2:1)*(G.wx.swell>2?1.6:1)*(s.depth>30?.45:1);
+  let best=0, bv=0, bestPan=0;
   if(play) for(const e of G.ships){ if(e.sunk||e.sinking||e.escaped) continue; const d=dist(s.x,s.y,e.x,e.y);
-    const v=clamp(1-d/(e.role==='escort'?2200:1600),0,1)*(e.v/10+.3); if(v>best){best=v;bv=e.v;} }
-  if(G.hydro && play){ const h=hydroAt(G.scopeBrg); AU.screw.gain.value=.3*clamp(h.i,0,1); AU.lfo.frequency.value=2+(h.e&&h.e.v?h.e.v*.35:6); }
-  else { AU.screw.gain.value = .14*best; AU.lfo.frequency.value = 2+bv*.35; }
+    const v=clamp(1-d/(e.role==='escort'?2200:1600),0,1)*(e.v/10+.3);
+    if(v>best){ best=v; bv=e.v; bestPan=Math.sin(wrap180(brgTo(s.x,s.y,e.x,e.y)-s.h)*D2R); } }
+  if(G.hydro && play){
+    const hL=hydroAt(wrap360(G.scopeBrg-28)).i, hR=hydroAt(wrap360(G.scopeBrg+28)).i, h=hydroAt(G.scopeBrg);
+    const tot=Math.max(h.i,(hL+hR)*.55);
+    AU.screw.gain.value=.32*clamp(tot,0,1);
+    AU.lfo.frequency.value=2+(h.e&&h.e.v?h.e.v*.35:6);
+    if(AU.pan) AU.pan.pan.value=clamp((hR-hL)/(hR+hL+.15)*1.45, -1, 1);
+  } else {
+    AU.screw.gain.value = .14*best; AU.lfo.frequency.value = 2+bv*.35;
+    if(AU.pan) AU.pan.pan.value = bestPan*.75;
+  }
   AU.tens.gain.value = (play&&G.opt.music) ? .22*clamp((G.maxAlert-25)/70,0,1) : 0;
   musicTick();
 }
@@ -889,9 +969,12 @@ tubesEl.innerHTML=[1,2,3,4].map(i=>`<div class="tube"><i></i><span>${i}</span></
 
 /* ================= game actions ================= */
 function noiseLevel(){
-  const s=G.sub; if(s.depth<2) return .75;   // diesels running on the surface
+  const s=G.sub;
+  if(s.bottomed) return 0;                   // silent on the seabed
+  if(s.depth<2) return .75;                  // diesels running on the surface
   let n=Math.pow(s.spd/MAXSPD,2.2)*(1-.18*G.up.motors)*(1+.6*G.sys.motors);
-  if(s.depth>40) n*=.55;
+  if(s.depth>G.layer) n*=.42;                // below the thermal layer
+  else if(s.depth>36) n*=.68;
   return n;
 }
 function scopeExposed(){ return G.sub.scope>.6 && G.sub.depth<MAX_SCOPE_DEPTH; }
@@ -899,25 +982,89 @@ const surfaced = () => G.sub.depth<2;
 function flareLight(x,y){
   let L=0; for(const f of G.flares){ const d=dist(x,y,f.x,f.y); L=Math.max(L, clamp(1-d/1600,0,1)*clamp(1-f.life/f.max,0,1)*clamp(f.z/80,0,1)); } return L;
 }
-
+function bergBlocks(x1,y1,x2,y2){
+  if(!G.bergs.length) return false;
+  const dx=x2-x1, dy=y2-y1, l2=dx*dx+dy*dy;
+  if(l2<1) return false;
+  for(const b of G.bergs){
+    const t=clamp(((b.x-x1)*dx+(b.y-y1)*dy)/l2, 0, 1);
+    if(t<=.02 || t>=.98) continue;
+    const px=x1+dx*t-b.x, py=y1+dy*t-b.y;
+    if(px*px+py*py < b.r*b.r*1.05) return true;
+  }
+  return false;
+}
+function tdcLeadAngle(){
+  const tv=TORPS[G.ttype].v;
+  const ev=G.tdc.spd*0.51444;
+  const sn=clamp(ev*Math.sin(G.tdc.aob*D2R)/tv, -.92, .92);
+  return Math.asin(sn)/D2R;
+}
+function launchTube(tube, h, first){
+  const s=G.sub, tk=TORPS[G.ttype];
+  tube.ready=false; tube.t=0; tube.loading=G.reserve>0; if(tube.loading) G.reserve--;
+  G.stats.fired++;
+  G.torps.push({x:s.x+Math.sin(h*D2R)*8, y:s.y+Math.cos(h*D2R)*8, h:wrap360(h), run:0, ox:s.x, oy:s.y, trail:[], alive:true, lastT:0, v:tk.v, range:tk.range, type:G.ttype, det:G.det});
+  S.launch();
+  if(first){
+    for(const e of G.ships){ if(e.sunk||e.sinking||e.escaped) continue;
+      const d=dist(s.x,s.y,e.x,e.y); if(d<2600){ e.alert=Math.min(100,e.alert+20*(1-d/2600)*D().det); setLK(e,s.x,s.y,320); } }
+    const n=G.tubes.indexOf(tube)+1;
+    say('fire',G.salvo>1?`Fire salvo! Tubes away!`:`Fire ${['one','two','three','four'][n-1]}!`,0,true);
+    logE(`Fired ${G.salvo>1?G.salvo+'× fan':'one'} ${tk.name.toLowerCase()} (${G.det}) torpedo, bearing ${pad3(h)}.`); buzz(30);
+  }
+}
 function fire(){
   if(G.state!=='play') return;
   const s=G.sub;
   if(s.depth>MAX_FIRE_DEPTH){ toast('Too deep to fire — come up to periscope depth (C)','bad'); return; }
   if(G.fireCd>0) return;
-  const tube=G.tubes.find(t=>t.ready);
-  if(!tube){ toast(G.reserve>0?'All tubes reloading…':'No torpedoes left','bad'); return; }
-  tube.ready=false; tube.t=0; tube.loading=G.reserve>0; if(tube.loading) G.reserve--;
-  G.fireCd=.8; G.stats.fired++;
-  const h=G.scopeBrg;
-  const tk=TORPS[G.ttype];
-  G.torps.push({x:s.x+Math.sin(h*D2R)*8, y:s.y+Math.cos(h*D2R)*8, h, run:0, ox:s.x, oy:s.y, trail:[], alive:true, lastT:0, v:tk.v, range:tk.range, type:G.ttype});
-  S.launch();
-  for(const e of G.ships){ if(e.sunk||e.sinking||e.escaped) continue;
-    const d=dist(s.x,s.y,e.x,e.y); if(d<2600){ e.alert=Math.min(100,e.alert+20*(1-d/2600)*D().det); setLK(e,s.x,s.y,320); } }
-  const n=G.tubes.indexOf(tube)+1;
-  say('fire',`Fire ${['one','two','three','four'][n-1]}!`,0,true);
-  logE(`Fired one ${TORPS[G.ttype].name.toLowerCase()} torpedo, bearing ${pad3(h)}.`); buzz(30);
+  const ready=G.tubes.filter(t=>t.ready);
+  if(!ready.length){ toast(G.reserve>0?'All tubes reloading…':'No torpedoes left','bad'); return; }
+  const cnt=Math.min(G.salvo, ready.length);
+  const sp=G.spread;
+  const offs = cnt===1?[0] : cnt===2?[-sp*.5, sp*.5] : [-sp, 0, sp];
+  const baseH=G.scopeBrg;
+  G.fireCd = cnt>1 ? .65*cnt : .8;
+  launchTube(ready[0], baseH+offs[0], true);
+  for(let i=1;i<cnt;i++) G.salvoQ.push({t:i*.65, brg:wrap360(baseH+offs[i])});
+}
+function toggleSalvo(){
+  if(G.state!=='play') return;
+  G.salvo = G.salvo===1?2:G.salvo===2?3:1;
+  toast(G.salvo===1?'Salvo: 1× single shot':`Salvo: ${G.salvo}× fan (${G.spread}° spread)`);
+  S.click();
+}
+function toggleDet(){
+  if(G.state!=='play') return;
+  G.det = G.det==='contact'?'magnetic':'contact';
+  toast(G.det==='magnetic'?'Magnetic keel detonator: +45% hull damage, slight rough-sea dud risk':'Contact pistol: reliable impact fuse');
+  S.click();
+}
+function toggleStadim(){
+  if(G.state!=='play') return;
+  if(!scopeExposed()){ toast('Raise the periscope to use the stadimeter'); return; }
+  G.stadim=!G.stadim; S.click();
+  if(G.stadim) toast('Stadimeter rangefinder ON — split horizon optic calibrated');
+}
+function dropDecoy(){
+  if(G.state!=='play') return;
+  const s=G.sub;
+  if(s.depth<6){ toast('Dive below 6 m before ejecting an acoustic decoy','bad'); return; }
+  if(G.decoyAmmo<=0){ toast('No acoustic decoys remaining','bad'); return; }
+  G.decoyAmmo--;
+  G.decoys.push({x:s.x-Math.sin(s.h*D2R)*10, y:s.y-Math.cos(s.h*D2R)*10, z:s.depth, life:0, max:36, r:16});
+  S.decoy();
+  toast(`Pillenwerfer decoy away! (${G.decoyAmmo} left)`,'good');
+  say('decoy','Acoustic decoy released! Change course and rig for silent running.',10);
+  logE('Ejected Pillenwerfer acoustic decoy.');
+}
+function toggleTdc(){ G.tdc.open=!G.tdc.open; S.click(); }
+function adjTdc(field, delta){
+  if(field==='spd') G.tdc.spd=clamp(G.tdc.spd+delta, 0, 32);
+  else if(field==='aob') G.tdc.aob=clamp(G.tdc.aob+delta, -180, 180);
+  else if(field==='spr') G.spread=clamp(G.spread+delta, 1, 5);
+  S.click();
 }
 function toggleScope(){
   if(G.state!=='play') return;
@@ -929,19 +1076,20 @@ function toggleScope(){
 function toggleDive(){
   if(G.state!=='play') return;
   const s=G.sub;
-  if(s.dTarget<2){ s.dTarget=DEEP; s.scopeWant=false; S.klaxon(); say('dive','Dive, dive! Take her down to seventy metres!',3,true); }
-  else if(s.dTarget<30){ s.dTarget=DEEP; s.scopeWant=false; say('dive','Flood negative. Take her down to seventy metres.',3); }
-  else { s.dTarget=SCOPE_DEPTH; say('dive','Bring her up to periscope depth.',3); }
+  const deepGoal = G.seabed ? G.seabed : DEEP;
+  if(s.dTarget<2){ s.dTarget=deepGoal; s.scopeWant=false; S.klaxon(); say('dive',G.seabed?`Dive! Settle on the seabed at ${G.seabed} metres!`:'Dive, dive! Take her down to seventy metres!',3,true); }
+  else if(s.dTarget<30){ s.dTarget=deepGoal; s.scopeWant=false; say('dive',G.seabed?`Flood negative. Settle on the seabed at ${G.seabed} metres.`:'Flood negative. Take her down to seventy metres.',3); }
+  else { s.dTarget=SCOPE_DEPTH; s.bottomed=false; say('dive','Bring her up to periscope depth.',3); }
   S.click();
 }
-function setSpeed(d){ if(G.state!=='play') return; G.sub.set=clamp(G.sub.set+d,0,3); S.click(); }
+function setSpeed(d){ if(G.state!=='play') return; G.sub.set=clamp(G.sub.set+d,0,3); if(d>0) G.sub.bottomed=false; S.click(); }
 function toggleTime(){ if(G.state!=='play') return; G.ts = G.ts===1?2:G.ts===2?4:G.ts===4?8:1;
   if(G.ts>1 && G.maxAlert>=SUS){ G.ts=1; toast('Cannot speed up time while the enemy is alert','bad'); } S.click(); }
-function toggleZoom(){ if(!G.zoom && G.sys.scope>=.5){ toast('Periscope optics damaged — zoom unavailable until repaired','bad'); return; } G.zoom=!G.zoom; S.click(); }
+function toggleZoom(){ if(!G.zoom && G.sys.scope>=.5){ toast('Periscope optics damaged — zoom unavailable until repaired','bad'); return; } G.zoom=!G.zoom; G.focusBlur=1; S.click(); }
 function toggleSurface(){
   if(G.state!=='play') return; const s=G.sub;
   if(s.dTarget<2){ s.dTarget=SCOPE_DEPTH; S.klaxon(); say('surf','Dive, dive! Clear the bridge!',2,true); }
-  else { s.dTarget=0; s.scopeWant=true; G.hydro=false; say('surf','Surface! Blow all tanks. Start the diesels.',2); }
+  else { s.dTarget=0; s.bottomed=false; s.scopeWant=true; G.hydro=false; say('surf','Surface! Blow all tanks. Start the diesels.',2); }
   S.click();
 }
 function toggleTorp(){
@@ -955,6 +1103,17 @@ function toggleHydro(){
   G.hydro=!G.hydro; S.click();
   if(G.hydro) say('hydro','Hydrophone station. Listening.',20,false,true);
 }
+function revealQship(e){
+  if(!e.qship || e.qshipRevealed) return;
+  e.qshipRevealed=true; e.role='escort'; e.idd=true; e.straight=false;
+  e.T=Object.assign({}, e.T, {name:'Q-Ship Raider', neutral:false, tons:4800, hunt:10.5, look:1.15, hp:2});
+  e.hp=Math.max(1, Math.min(e.hp, 2)); e.alert=100; e.gunT=1.0;
+  setLK(e, G.sub.x, G.sub.y, 40);
+  S.sting();
+  toast('AMBUSH! That neutral merchant dropped her screens — armed Q-SHIP!','bad');
+  say('qship','Trap! That merchant is an armed Q-ship! Crash dive!',0,true);
+  logE('Neutral merchant revealed as a disguised German Q-ship raider!');
+}
 function fireGun(){
   if(G.state!=='play') return; const s=G.sub;
   if(!surfaced()){ toast('Surface first (V) to man the deck gun','bad'); return; }
@@ -962,7 +1121,8 @@ function fireGun(){
   G.gunCd=2.8; G.gunAmmo--; S.gun(1); say('gun','Gun crew, fire!',15); G.shake=Math.max(G.shake,1.5);
   const e=G.lock; let tx,ty,d,hit=false;
   if(e && isVisible(e)){ d=dist(s.x,s.y,e.x,e.y); tx=e.x; ty=e.y;
-    hit=Math.random()<clamp(.88-d/4200,.08,.82)*(G.zoom?1.1:1)*(G.night?.75:1)*(G.wx.swell>2?.6:1); }
+    hit=Math.random()<clamp(.88-d/4200,.08,.82)*(G.zoom?1.1:1)*(G.night?.75:1)*(G.wx.swell>2?.6:1);
+    if(e.qship && !e.qshipRevealed) revealQship(e); }
   else { const a=G.scopeBrg*D2R; d=rnd(1500,3500); tx=s.x+Math.sin(a)*d; ty=s.y+Math.cos(a)*d; }
   G.shells.push({e:hit?e:null, x:tx+(hit?0:gauss()*45), y:ty+(hit?0:gauss()*45), t:d/450});
   for(const o of G.ships){ if(o.sunk||o.sinking||o.escaped||o.role==='neutral') continue;
@@ -981,6 +1141,10 @@ function step(dt){
   updSub(dt);
   if(!G.group.fixed) updGroup(G.group,dt);
   updPack();
+  updDecoys(dt);
+  updBatteries(dt);
+  updRadio(dt);
+  updSlicksDebris(dt);
   for(const e of G.ships) updShip(e,dt);
   updTorps(dt);
   updShells(dt);
@@ -995,9 +1159,15 @@ function step(dt){
 }
 function updSub(dt){
   const s=G.sub;
+  // staggered fan salvo queue
+  for(let i=G.salvoQ.length-1;i>=0;i--){
+    const q=G.salvoQ[i]; q.t-=dt;
+    if(q.t<=0){ G.salvoQ.splice(i,1); const tb=G.tubes.find(t=>t.ready); if(tb && s.depth<=MAX_FIRE_DEPTH) launchTube(tb,q.brg,false); }
+  }
   const sub=s.depth>2;
   const cap=Math.min(G.sys.motors>=.5?1:G.sys.motors>.15?2:3, sub&&s.batt<=0?0:3);
-  s.spd += clamp(SPEEDS[Math.min(s.set,cap)]-s.spd, -.45*dt, .35*dt);
+  const wantSpd = s.bottomed ? 0 : SPEEDS[Math.min(s.set,cap)];
+  s.spd += clamp(wantSpd-s.spd, -.45*dt, .35*dt);
   // battery and air: drained underwater, recharged by the diesels on the surface
   if(G.mis.type!=='training'){
     const ez=G.diff==='easy'?.7:1;
@@ -1017,17 +1187,38 @@ function updSub(dt){
   if(s.dTarget<2) s.scopeWant=true;
   G.gunCd-=dt;
   const gt=inp.gpTurn||0;
-  const turn = (inp.port||gt<-.35?-1:0)+(inp.stbd||gt>.35?1:0);
+  const turn = s.bottomed ? 0 : (inp.port||gt<-.35?-1:0)+(inp.stbd||gt>.35?1:0);
   const dh = turn*(.6+3.6*Math.min(1,s.spd/3))*dt;
   s.h = wrap360(s.h + dh);
   G.scopeBrg = wrap360(G.scopeBrg + dh); // the periscope is mounted on the boat, so it swings with her
   s.x += Math.sin(s.h*D2R)*s.spd*dt; s.y += Math.cos(s.h*D2R)*s.spd*dt;
   if(G.land){ const L=G.land, over=(s.x-L.px)*L.nx+(s.y-L.py)*L.ny+250; // keep off the shoals
     if(over>0){ s.x-=L.nx*over; s.y-=L.ny*over; say('shoal','Shoal water! Come about!',10); } }
+  // Arctic iceberg collisions (underwater keels extend down to ~35m)
+  for(const b of G.bergs){
+    const d=dist(s.x,s.y,b.x,b.y), minD=b.r+14;
+    if(d<minD && s.depth<36){
+      const a=Math.atan2(s.x-b.x, s.y-b.y);
+      s.x=b.x+Math.sin(a)*minD; s.y=b.y+Math.cos(a)*minD;
+      if(s.spd>1.2){ s.spd*=.3; damage(18,'Hull scraped an iceberg!'); S.creak(1); }
+    }
+  }
   s.depth += clamp(s.dTarget-s.depth, -3*dt, (s.depth<SCOPE_DEPTH?4:3)*dt);
+  if(G.seabed>0 && s.depth>=G.seabed){
+    s.depth=G.seabed;
+    if(!s.bottomed && s.dTarget>=G.seabed-1 && s.set===0){
+      s.bottomed=true; S.creak(.65); toast(`Bottomed on seabed (${G.seabed} m) — invisible to sonar!`,'good');
+      logE(`Bottomed quietly on the seabed at ${G.seabed} m.`);
+    } else if(s.dTarget>=G.seabed-1 && s.set>0 && !s.bottomed){
+      s.set=0; s.bottomed=true; S.creak(.65); toast(`Settled on seabed (${G.seabed} m) — engines stopped, invisible to sonar!`,'good');
+    }
+  } else if(s.bottomed && (s.dTarget<G.seabed-2 || s.set>0)) s.bottomed=false;
   if(s.depth>MAX_SCOPE_DEPTH && s.scopeWant) s.scopeWant=false;
   s.scope += clamp((s.scopeWant?1:0)-s.scope, -dt/1.1, dt/1.6);
   s.upT = s.scope>.6 ? s.upT+dt : Math.max(0, s.upT-dt*1.5);
+  // ambient hull creaks at depth & bilge water drips
+  if(s.depth>35){ G.creakT-=dt; if(G.creakT<=0){ G.creakT=rnd(7,16)*(1-clamp((s.depth-35)/70,0,.55)); S.creak(clamp((s.depth-30)/50,.3,1)); } }
+  if(sub && (G.sys.flood>0 || G.view==='room' || s.depth>25)){ G.dripT-=dt*(G.sys.flood>0?3.5:1); if(G.dripT<=0){ G.dripT=rnd(2.2,6.5); S.drip(G.sys.flood>0?.9:.4); } }
   const rl=RELOAD*(1-.15*G.up.reload)*(1-.06*crewK('torpedo'));
   for(const t of G.tubes){ if(!t.ready && t.loading){ t.t+=dt/rl; if(t.t>=1){ t.ready=true; t.loading=false; t.t=0; } } }
   G.fireCd -= dt;
@@ -1040,6 +1231,67 @@ function updSub(dt){
       column(m.x,m.y,1.6,false); G.booms.push({x:m.x,y:m.y,t:G.rt});
       for(const e of G.ships) if(!e.sunk&&!e.sinking&&dist(e.x,e.y,m.x,m.y)<4000){ e.alert=Math.max(e.alert,85); setLK(e,m.x,m.y,120); } }
   }
+}
+function updDecoys(dt){
+  for(const dc of G.decoys){
+    dc.life+=dt;
+    if(Math.random()<dt*4) P({k:'mist',x:dc.x+gauss()*5,y:dc.y+gauss()*5,z:.3,vx:G.wind.x*.15,vy:G.wind.y*.15,vz:.8,r:2.2,gr:1.4,max:2.2,a:.35});
+    // lure hunting destroyers toward the loud bubble cloud when the sub is quiet
+    if(noiseLevel()<.32){
+      for(const e of G.ships){
+        if(e.sunk||e.sinking||e.escaped||e.role!=='escort'||e.alert<SUS) continue;
+        if(dist(e.x,e.y,dc.x,dc.y)<2000){ e.lk={x:dc.x+gauss()*25, y:dc.y+gauss()*25}; }
+      }
+    }
+  }
+  G.decoys=G.decoys.filter(d=>d.life<d.max);
+}
+function updBatteries(dt){
+  if(!G.batteries.length) return;
+  const s=G.sub;
+  for(const b of G.batteries){
+    // sweep coastal searchlight back and forth across harbour entrance
+    const sweep = Math.sin(G.t*.22 + b.dir)*52;
+    b.brg = wrap360(b.baseBrg + sweep);
+    const d=dist(b.x,b.y,s.x,s.y);
+    const off=Math.abs(wrap180(brgTo(b.x,b.y,s.x,s.y)-b.brg));
+    if(scopeExposed() && d<3400 && off<10){
+      for(const e of G.ships) if(!e.sunk&&!e.sinking&&e.role==='escort'){ e.alert=Math.min(100,e.alert+35*dt); setLK(e,s.x,s.y,75); }
+      b.gunT-=dt;
+      if(b.gunT<=0){
+        b.gunT=rnd(3.2,5.5);
+        if(G.rt-G.gunWarned>8){ G.gunWarned=G.rt; toast('Shore battery spotlight has locked onto you — dive!','bad'); }
+        const sf=surfaced(), hit=Math.random()<(sf?.28:.12);
+        const ta=rnd(0,TAU), r=hit?rnd(0,22):rnd(60,260), tf=d/620;
+        G.eshells.push({x:s.x+Math.sin(ta)*r, y:s.y+Math.cos(ta)*r, t:tf, hit, sf});
+        P({k:'flash',x:b.x,y:b.y,z:b.z+2,r:10,gr:22,max:.2,a:1});
+        S.shell(tf,d,r,hit,sf);
+      }
+    }
+  }
+}
+function updRadio(dt){
+  G.intel=G.intel.filter(i=>G.t-i.t<i.max);
+  if(G.mis.type==='training') return;
+  G.radioT-=dt;
+  if(G.radioT<=0){
+    G.radioT=rnd(75,120);
+    const tgt=G.ships.find(e=>e.role==='target'&&!e.sunk&&!e.sinking&&!e.escaped);
+    if(tgt && dist(G.sub.x,G.sub.y,tgt.x,tgt.y)>1200){
+      const rx=tgt.x+gauss()*260, ry=tgt.y+gauss()*260;
+      const brg=pad3(brgTo(G.sub.x,G.sub.y,rx,ry));
+      G.intel.push({x:rx,y:ry,t:G.t,max:50,label:`INTEL ${brg}°`});
+      S.radio();
+      toast(`Allied wolfpack intercept: target reported near ${brg}° (course ${pad3(tgt.h)}°)`,'good');
+      logE(`Radio intercept: friendly sub reported target bearing ${brg}°.`);
+    }
+  }
+}
+function updSlicksDebris(dt){
+  for(const sl of G.slicks){ sl.age+=dt; sl.r=Math.min(sl.maxR, sl.r+dt*2.4); }
+  for(const db of G.debris){ db.age+=dt; db.x+=G.wind.x*.12*dt; db.y+=G.wind.y*.12*dt; db.rot+=db.vr*dt; }
+  G.debris=G.debris.filter(d=>d.age<180);
+  if(G.debris.length>90) G.debris.splice(0,G.debris.length-90);
 }
 function updGroup(g,dt){
   g.zigT-=dt;
@@ -1064,23 +1316,30 @@ function updPack(){
   hunters.forEach((e,i)=>e.mode = i===hunters.length-1 ? 'guide' : 'attack');
 }
 function updDetect(e,dt){
+  const s=G.sub, d=dist(s.x,s.y,e.x,e.y), wx=G.wx, surf=s.depth<2;
+  if(e.qship && !e.qshipRevealed){
+    if(surf && d<1450) revealQship(e);
+    return;
+  }
   if(e.role==='neutral') return;
   if(G.mis.type==='training'){ e.alert=0; return; }
-  const s=G.sub, d=dist(s.x,s.y,e.x,e.y), wx=G.wx, surf=s.depth<2;
   let gain=0, err=d*.22;
   const pickup = G.raft && G.raft.prog>0 && !G.raft.done && dist(s.x,s.y,G.raft.x,G.raft.y)<70 && s.depth<MAX_SCOPE_DEPTH;
-  if(scopeExposed() || pickup){
+  const blocked = bergBlocks(e.x,e.y,s.x,s.y);
+  if(!blocked && (scopeExposed() || pickup)){
     const lit=G.night?flareLight(s.x,s.y):0;
-    const base=lerp(900,2000,Math.max(G.light,lit));
+    const inBeam = G.night && e.role==='escort' && e.alert>=SUS && d<2200 && Math.abs(wrap180(brgTo(e.x,e.y,s.x,s.y)-e.searchBrg))<9;
+    const base=lerp(900,2000,Math.max(G.light,lit,inBeam?.95:0));
     const vr=base*e.T.look*wx.enemy*(1+s.spd/MAXSPD*.45)*(pickup?1.5:1)*(surf?2.6:1);
     if(d<vr){
       const k=Math.pow(1-d/vr,1.4);
-      gain += 18*k*(1+s.spd/MAXSPD*1.1)*(1+Math.min(s.upT/10,1.8))*(e.alert>=SUS?1.4:1)*(1-.15*G.up.scope)*(pickup?1.6:1)*(surf?2.2:1);
+      gain += 18*k*(1+s.spd/MAXSPD*1.1)*(1+Math.min(s.upT/10,1.8))*(e.alert>=SUS?1.4:1)*(1-.15*G.up.scope)*(pickup?1.6:1)*(surf?2.2:1)*(inBeam?2.0:1);
       err=Math.min(err,d*.12);
     }
   }
   const n=noiseLevel(), hr=2300*(e.T.sonar?1:.75)*(e.T.sub?1.6:1)*(e.listenT>0?1.8:(e.v>11?.55:1))*wx.hear;
-  if(n>0 && d<hr) gain += 12*n*(1-d/hr);
+  const decoyMask = G.decoys.some(dc=>dist(e.x,e.y,dc.x,dc.y)<1800) ? .3 : 1;
+  if(n>0 && d<hr) gain += 12*n*(1-d/hr)*decoyMask;
   gain*=D().det;
   const decay = e.alert>=HUNT?1.8:4;
   e.alert = clamp(e.alert + (gain-decay)*dt, 0, 100);
@@ -1103,18 +1362,38 @@ function emitShip(e,dt){
   if(e.v>1.5 && e.trailD>12){ e.trailD=0; e.trail.push({x:e.x-hs*e.T.L*.5,y:e.y-hc*e.T.L*.5,t:G.t,w:e.T.B*.5,j:rnd(-1,1)}); }
   while(e.trail.length && G.t-e.trail[0].t>45) e.trail.shift();
 }
+function spawnDebris(e, n){
+  for(let i=0;i<n;i++){
+    const a=rnd(0,TAU), r=rnd(4,e.T.L*.45);
+    G.debris.push({x:e.x+Math.sin(a)*r, y:e.y+Math.cos(a)*r, sz:rnd(1.5,4.8), rot:rnd(0,TAU), vr:rnd(-.3,.3), age:0, kind:i%3});
+  }
+}
 function updShip(e,dt){
   if(e.sunk||e.escaped) return;
   const s=G.sub, g=G.group;
   if(e.sinking>0){
-    // she burns and blows apart as she goes: more, and bigger, explosions for bigger ships
+    // she burns, cracks midships, vents boiler steam, and leaves oil slicks + floating debris
     const sz=shipSize(e);
     if(e.boomT===undefined){ e.boomT=rnd(.8,2); e.magAt=sz>=1&&Math.random()<.45+.15*sz?rnd(.12,.35):-1; }
     e.boomT-=dt;
     if(e.boomT<=0 && e.sinking<.86){ e.boomT=rnd(1.3,3.6)/Math.sqrt(sz); secondaryBlast(e,sz*rnd(.45,.9),false); }
     if(e.magAt>0 && e.sinking>=e.magAt){ e.magAt=-1; secondaryBlast(e,sz*1.6,true); }
+    // midships structural break-up!
+    if(!e.broken && e.sinking>=e.breakAt){
+      e.broken=true;
+      const d=dist(s.x,s.y,e.x,e.y);
+      S.groan(clamp(1500/(d+350),.12,1), Math.min(3,d/1500), sz*1.25);
+      for(let i=0;i<14;i++) P({k:'steam',x:e.x+gauss()*5,y:e.y+gauss()*5,z:rnd(1,5),vx:G.wind.x*.4+gauss()*2,vy:G.wind.y*.4+gauss()*2,vz:rnd(6,14),r:rnd(3,7),gr:5,max:rnd(5,9),a:.65});
+      spawnDebris(e, Math.round(10+sz*7));
+    }
+    if(!e.slickDone && e.sinking>.4){
+      e.slickDone=true;
+      G.slicks.push({x:e.x, y:e.y, r:e.T.B*1.2, maxR:e.T.L*1.15, age:0});
+      spawnDebris(e, 8);
+    }
     if(!e.steamDone && e.sinking>.78){ e.steamDone=true; const d=dist(s.x,s.y,e.x,e.y), air=surfaced();
-      S.steam(clamp(1100/(d+400),.06,1)*Math.sqrt(sz), air?Math.min(10,d/343):Math.min(4,d/1500), air); }
+      S.steam(clamp(1100/(d+400),.06,1)*Math.sqrt(sz), air?Math.min(10,d/343):Math.min(4,d/1500), air);
+      for(let i=0;i<12;i++) P({k:'steam',x:e.x+gauss()*6,y:e.y+gauss()*6,z:rnd(0,3),vx:G.wind.x*.35,vy:G.wind.y*.35,vz:rnd(4,10),r:rnd(4,8),gr:6,max:rnd(6,10),a:.58}); }
     e.sinking += dt/(15+sz*2); e.v=Math.max(0,e.v-dt*.7);
     e.x+=Math.sin(e.h*D2R)*e.v*dt; e.y+=Math.cos(e.h*D2R)*e.v*dt;
     e.smokeT-=dt; if(e.smokeT<=0 && e.sinking<.92){ e.smokeT=.09; burnFx(e); }
@@ -1124,6 +1403,15 @@ function updShip(e,dt){
   }
   updDetect(e,dt);
   emitShip(e,dt);
+  // 3D turret tracking toward submarine / last known contact
+  const aimTgt = (e.alert>=SUS && (scopeExposed()||e.lk)) ? (scopeExposed()?s:e.lk) : null;
+  const wantTur = aimTgt ? wrap180(brgTo(e.x,e.y,aimTgt.x,aimTgt.y)-e.h)*D2R : 0;
+  e.turA += clamp(wantTur - e.turA, -.65*dt, .65*dt);
+  // sweeping night searchlight on hunting escorts
+  if(G.night && e.role==='escort' && e.alert>=SUS){
+    const ctr = e.lk ? brgTo(e.x,e.y,e.lk.x,e.lk.y) : e.h;
+    e.searchBrg = wrap360(ctr + Math.sin(G.t*.65 + e.ph)*34);
+  }
   if(e.anchored){ e.v=0; if(e.alert>=HUNT && !e.burnT) e.burnT=1; return; }
   if(e.T.sub){ updUboat(e,dt); return; }
   let tx,ty,tv;
@@ -1172,14 +1460,15 @@ function updShip(e,dt){
   const d=dist(s.x,s.y,e.x,e.y);
   if(e.dcQ>0){ e.dcT-=dt; if(e.dcT<=0){ dropCharge(e); e.dcQ--; e.dcT=1.2; } }
   e.dcCd-=dt;
-  // active sonar
+  // active sonar (respects thermocline G.layer & harbour seabed bottoming!)
   if(e.T.sonar && e.alert>=SUS){
     e.pingT-=dt;
     if(e.pingT<=0){
       e.pingT = e.mode==='guide'?2.4 : e.alert>=HUNT?3.6:6;
       if(d<4000) S.ping(clamp(1.3-d/3500,.15,1));
       const pr=1700*(e.mode==='guide'?1.15:1);
-      let chance = (s.depth>40 ? (s.spd<1 ? .25 : .45) : .95) + (e.mode==='guide'||e.listenT>0?.15:0);
+      let chance = s.bottomed ? 0 : (s.depth>G.layer ? (s.spd<1 ? .09 : .20) : s.depth>36 ? (s.spd<1 ? .32 : .55) : .95) + (e.mode==='guide'||e.listenT>0?.12:0);
+      if(G.decoys.some(dc=>dist(e.x,e.y,dc.x,dc.y)<1400)) chance*=.25;
       if(d<pr && Math.random()<chance){
         e.alert=Math.min(100,e.alert+(22*(1-d/pr)+12)*D().det); setLK(e,s.x,s.y,55); e.fixT=G.t;
         say('ping',"They're pinging us. They have a contact.",30);
@@ -1196,7 +1485,7 @@ function updShip(e,dt){
   }
   // gunfire at an exposed periscope
   const sf=surfaced();
-  if(e.role!=='neutral' && e.alert>=DET && scopeExposed() && d<(sf?6000:3000)){
+  if(e.role!=='neutral' && e.alert>=DET && scopeExposed() && d<(sf?6000:3000) && !bergBlocks(e.x,e.y,s.x,s.y)){
     e.gunT-=dt;
     if(e.gunT<=0){
       e.gunT=rnd(2.5,4.5);
@@ -1284,6 +1573,7 @@ function updShells(dt){
   for(const sh of G.shells){ sh.t-=dt; if(sh.t>0) continue; sh.done=true;
     const e=sh.e;
     if(e && !e.sinking && !e.sunk){
+      if(e.qship && !e.qshipRevealed) revealQship(e);
       e.hp-=e.T.hp/GUNHITS[e.T.key]; e.burnT=1;
       const off=rnd(-.35,.35)*e.T.L, x=e.x+Math.sin(e.h*D2R)*off, y=e.y+Math.cos(e.h*D2R)*off;
       P({k:'flash',x,y,z:e.T.fb+2,r:6,gr:20,max:.2,a:1});
@@ -1377,6 +1667,16 @@ function breakSystem(){
 function updTorps(dt){
   for(const t of G.torps){
     if(t.alive){
+      // enemy torpedoes can be lured into an acoustic decoy
+      if(t.enemy && G.decoys.length){
+        for(const dc of G.decoys){
+          const dd=dist(t.x,t.y,dc.x,dc.y);
+          if(dd<260){ t.h=turnTo(t.h, brgTo(t.x,t.y,dc.x,dc.y), 45*dt);
+            if(dd<18){ t.alive=false; column(dc.x,dc.y,.8,false); S.dc(.4,.2); toast('Enemy torpedo detonated harmlessly on our decoy!','good'); break; }
+          }
+        }
+        if(!t.alive) continue;
+      }
       const step=t.v*dt;
       t.x+=Math.sin(t.h*D2R)*step; t.y+=Math.cos(t.h*D2R)*step; t.run+=step;
       if(t.run-t.lastT>7){ t.lastT=t.run; t.trail.push({x:t.x,y:t.y,t:G.t,j:rnd(-.6,.6),s:rnd(.8,1.25)}); }
@@ -1386,6 +1686,8 @@ function updTorps(dt){
         if(d<14 && s.depth<30){ t.alive=false; t.shaved=true; buzz([300,100,300]); S.thit(1,1); explosion(t.x,t.y,{T:{L:60,B:6,fb:2}}); damage(55,"TORPEDO HIT! We've been torpedoed!"); }
         else if(d<2500 && !t.warned && Math.abs(wrap180(brgTo(t.x,t.y,s.x,s.y)-t.h))<20){ t.warned=true; say('etorp2','Torpedo closing! Hard over! Go deep!',6,true); }
         continue; }
+      // iceberg impact destroys torpedo
+      if(G.bergs.some(b=>dist(t.x,t.y,b.x,b.y)<b.r)){ t.alive=false; column(t.x,t.y,.7,false); toast('Torpedo struck an iceberg!'); continue; }
       for(const e of G.ships){
         if(e.sunk||e.sinking||e.escaped) continue;
         const rx=t.x-e.x, ry=t.y-e.y, fx=Math.sin(e.h*D2R), fy=Math.cos(e.h*D2R);
@@ -1403,8 +1705,10 @@ function updTorps(dt){
         }
         if(Math.abs(al)<e.T.L/2 && Math.abs(ac)<e.T.B/2+1.5){
           t.alive=false;
+          const mag=t.det==='magnetic';
+          const dudP = mag ? (G.wx===WEATHER.rough?.15:.09) : .08;
           if(t.run<ARM_DIST){ S.clang(); toast('Hit, but the warhead had not armed yet (too close)','bad'); }
-          else if(Math.random()<.08){ S.clang(); say('dud','Dud! It hit and did not go off!',5); e.alert=Math.min(100,e.alert+40); setLK(e,t.ox,t.oy,300); }
+          else if(Math.random()<dudP){ S.clang(); say('dud','Dud! It hit and did not go off!',5); e.alert=Math.min(100,e.alert+40); setLK(e,t.ox,t.oy,300); }
           else hitShip(e,t);
           break;
         }
@@ -1415,13 +1719,17 @@ function updTorps(dt){
   for(const t of G.torps) while(t.trail.length && G.t-t.trail[0].t>24) t.trail.shift();
 }
 function hitShip(e,t){
-  G.stats.hits++; e.hp--; G.career.cnt.hits++; if(G.career.cnt.hits>=25) ach('hits25');
+  const mag = t.det==='magnetic';
+  const dmg = mag ? (e.T.tons>=3000?1.45:1.25) : 1;
+  G.stats.hits++; e.hp-=dmg; G.career.cnt.hits++; if(G.career.cnt.hits>=25) ach('hits25');
   if(t.run>2500) ach('long'); if(t.type==='electric') e.elecHit=true;
-  logE(`Torpedo hit on the ${e.idd?e.T.name.toLowerCase():'target'}.`);
+  if(mag && e.T.tons>=2000) e.breakAt=Math.min(e.breakAt, .14); // keel blast snaps her back sooner!
+  if(e.qship && !e.qshipRevealed) revealQship(e);
+  logE(`${mag?'Magnetic keel':'Torpedo'} hit on the ${e.idd?e.T.name.toLowerCase():'target'}.`);
   const s=G.sub, d=dist(s.x,s.y,e.x,e.y);
-  S.thit(clamp(900/(d+300),.15,1), clamp(1-d/4000,0,1), shipSize(e), Math.min(3,d/1500));
-  if(d<6000) G.shake=Math.max(G.shake,clamp(3000/(d+200),0,3));
-  explosion(t.x,t.y,e);
+  S.thit(clamp(900/(d+300),.15,1), clamp(1-d/4000,0,1), shipSize(e)*(mag?1.2:1), Math.min(3,d/1500));
+  if(d<6000) G.shake=Math.max(G.shake,clamp(3000/(d+200),0,3)*(mag?1.2:1));
+  explosion(t.x,t.y,e,mag);
   for(const o of G.ships){ if(o.sunk||o.escaped||o.sinking) continue;
     if(dist(o.x,o.y,t.x,t.y)<5200){ o.alert=Math.max(o.alert,80); setLK(o,t.ox,t.oy,340); } }
   alarmGroup(t.ox,t.oy);
@@ -1429,8 +1737,9 @@ function hitShip(e,t){
   if(e.role==='neutral') neutralHit(e);
   if(e.hp<=0) sinkShip(e,'torp');
   else {
-    toast(`HIT! ${e.T.name} damaged — ${e.hp} more hit${e.hp>1?'s':''} to sink`,'good');
-    say('hit','Hit! Torpedo hit!',0,true);
+    const rem=Math.ceil(e.hp);
+    toast(`${mag?'KEEL BLAST':'HIT'}! ${e.T.name} damaged — ${rem} more hit${rem>1?'s':''} to sink`,'good');
+    say('hit',mag?'Direct keel blast! She is buckling!':'Hit! Torpedo hit!',0,true);
     e.burnT=1;
   }
 }
@@ -1455,6 +1764,7 @@ function sinkShip(e,how){
   if(e.role==='neutral'){ G.stats.neutral++; toast(`You sank a neutral merchant ship. The Admiralty will not be pleased.`,'bad'); say('neutral','God help us. She was neutral, sir.',0,true); }
   else {
     G.stats.tons+=e.T.tons; G.stats.sunk.push(e.T.name);
+    if(e.qshipRevealed) G.stats.qships++;
     if(how==='gun') G.stats.gunKills++; if(e.T.key==='uboat') G.stats.uboat++; if(e.T.key==='battleship') G.stats.battleship++;
     if(G.night) ach('night'); if(G.wx.fog) ach('fog'); if(e.elecHit) G.stats.elecKill=true;
     if(how==='gun'){ G.career.cnt.gunKills++; if(G.career.cnt.gunKills>=3) ach('gun3'); }
@@ -1467,7 +1777,7 @@ function sinkShip(e,how){
   if(e.T.tons>=2000) startCine(e); else G.snap={e,at:G.rt+1.4};
   const d=dist(G.sub.x,G.sub.y,e.x,e.y); S.groan(clamp(1200/(d+400),.08,1), Math.min(4,d/1500)+1.5, shipSize(e));
 }
-/* ---- particles ---- kinds: water (white, falls), mist (white haze), fire, flash, smoke (dark), fsmoke (funnel) */
+/* ---- particles ---- kinds: water (white, falls), mist (white haze), fire, flash, smoke (dark), fsmoke (funnel), steam (boiler) */
 function P(o){ G.fx.push(Object.assign({vx:0,vy:0,vz:0,r:2,gr:0,life:0,max:2,a:1,v:Math.random()*3|0,g:false},o)); }
 function column(x,y,size,ship){
   // a tall plume of white water that rises, hangs and collapses into mist
@@ -1478,12 +1788,13 @@ function column(x,y,size,ship){
     P({k:'mist',x,y,z:rnd(1,3),vx:Math.sin(a)*sp,vy:Math.cos(a)*sp,vz:rnd(.3,1),r:3*size,gr:2.6*size,max:rnd(3.5,5),a:.22}); }
 }
 function splashSmall(x,y){ for(let i=0;i<6;i++) P({k:'water',x:x+gauss(),y:y+gauss(),vz:rnd(4,8),r:rnd(.6,1.2),gr:.8,max:rnd(1,1.6),a:.5,g:true}); }
-function explosion(x,y,e){
-  column(x,y,clamp(e.T.L/120,.95,1.9),true);
-  P({k:'flash',x,y,z:6,r:e.T.B*1.35,gr:34,max:.32,a:1});
-  P({k:'ring',x,y,z:0,r:e.T.B*.6,gr:75,max:1.15,a:.75});
-  for(let i=0;i<16;i++) P({k:'fire',x:x+gauss()*4.5,y:y+gauss()*4.5,z:rnd(2,e.T.fb+7),vx:gauss()*3.5,vy:gauss()*3.5,vz:rnd(6,20),r:rnd(4,8.5),gr:7.5,max:rnd(.65,1.3),a:.95});
-  for(let i=0;i<14;i++) P({k:'smoke',x:x+gauss()*5.5,y:y+gauss()*5.5,z:rnd(4,16),vx:G.wind.x*.55,vy:G.wind.y*.55,vz:rnd(4.5,10),r:rnd(5.5,9.5),gr:5.5,max:rnd(9,14),a:.85});
+function explosion(x,y,e,mag){
+  const m=mag?1.3:1;
+  column(x,y,clamp(e.T.L/120,.95,1.9)*m,true);
+  P({k:'flash',x,y,z:6,r:e.T.B*1.35*m,gr:34*m,max:.32,a:1});
+  P({k:'ring',x,y,z:0,r:e.T.B*.6*m,gr:75*m,max:1.15,a:.75});
+  for(let i=0;i<Math.round(16*m);i++) P({k:'fire',x:x+gauss()*4.5,y:y+gauss()*4.5,z:rnd(2,e.T.fb+7),vx:gauss()*3.5,vy:gauss()*3.5,vz:rnd(6,20*m),r:rnd(4,8.5)*m,gr:7.5,max:rnd(.65,1.3),a:.95});
+  for(let i=0;i<Math.round(14*m);i++) P({k:'smoke',x:x+gauss()*5.5,y:y+gauss()*5.5,z:rnd(4,16),vx:G.wind.x*.55,vy:G.wind.y*.55,vz:rnd(4.5,10),r:rnd(5.5,9.5)*m,gr:5.5,max:rnd(9,14),a:.85});
 }
 function burnFx(e){
   const off=rnd(-.35,.35)*e.T.L, x=e.x+Math.sin(e.h*D2R)*off, y=e.y+Math.cos(e.h*D2R)*off;
@@ -1494,7 +1805,7 @@ function burnFx(e){
 function updFx(dt){
   for(const p of G.fx){ p.life+=dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.z+=p.vz*dt; p.r+=p.gr*dt;
     if(p.g){ p.vz-=9.8*dt; p.vx*=.99; p.vy*=.99; if(p.z<0){ p.z=0; p.vz=0; p.life=Math.max(p.life,p.max*.8); } }
-    else if(p.k==='smoke'||p.k==='fsmoke'){ p.vz*=Math.pow(.92,dt); p.vx=lerp(p.vx,G.wind.x,dt*.2); p.vy=lerp(p.vy,G.wind.y,dt*.2); }
+    else if(p.k==='smoke'||p.k==='fsmoke'||p.k==='steam'){ p.vz*=Math.pow(.92,dt); p.vx=lerp(p.vx,G.wind.x,dt*.2); p.vy=lerp(p.vy,G.wind.y,dt*.2); }
     else if(p.k==='mist'){ p.vx*=Math.pow(.6,dt); p.vy*=Math.pow(.6,dt); } }
   G.fx=G.fx.filter(p=>p.life<p.max);
   if(G.fx.length>1300){ let over=G.fx.length-1300; G.fx=G.fx.filter(p=>!(over>0 && p.k==='fsmoke' && over--)); }
@@ -1524,6 +1835,7 @@ function isVisible(e){
   const lit=G.night?flareLight(e.x,e.y):0;
   if(d>visRange()*(1+lit*1.2)*(e.T.neutral&&G.night?1.8:1)) return false;
   if(e.T.sub && e.dep>1 && d>(G.night?600:1500)) return false;   // only a periscope feather shows
+  if(bergBlocks(s.x,s.y,e.x,e.y)) return false;
   return Math.abs(wrap180(brgTo(s.x,s.y,e.x,e.y)-G.scopeBrg))<G.fov/2+1;
 }
 function updSighting(dt){
@@ -1547,7 +1859,13 @@ function updSighting(dt){
     if(was<1&&best.sol>=1) say('sol',`Solution ready on the ${best.idd?best.T.name.toLowerCase():'target'}.`,6); }
 }
 function solution(e){
-  const s=G.sub, px=e.x-s.x, py=e.y-s.y, vx=Math.sin(e.h*D2R)*e.v, vy=Math.cos(e.h*D2R)*e.v;
+  const s=G.sub, px=e.x-s.x, py=e.y-s.y;
+  if(D().tdc){
+    // Captain TDC mode: lead is computed from player's manual TDC dials!
+    const brg=wrap360(brgTo(s.x,s.y,e.x,e.y) + tdcLeadAngle());
+    return {brg, range:Math.hypot(px,py), t:Math.hypot(px,py)/TORPS[G.ttype].v, manual:true};
+  }
+  const vx=Math.sin(e.h*D2R)*e.v, vy=Math.cos(e.h*D2R)*e.v;
   const tv=TORPS[G.ttype].v, a=vx*vx+vy*vy-tv*tv, b=2*(px*vx+py*vy), c=px*px+py*py;
   const disc=b*b-4*a*c; if(disc<0) return null;
   const t1=(-b-Math.sqrt(disc))/(2*a), t2=(-b+Math.sqrt(disc))/(2*a);
@@ -1728,6 +2046,7 @@ const GL = (function(){
     uniform vec2 u_pos;       // cam.x, cam.y wrapped
     uniform vec4 u_env;       // light, dusk, fog, rain
     uniform vec4 u_env2;      // swell, flare, windX, windY
+    uniform float u_wet;      // optical water spray & lens meniscus refraction
     uniform vec3 u_skyT, u_skyH, u_seaH, u_seaN, u_fogC;
 
     // Sharp-crested trochoidal wave octave helper
@@ -1858,6 +2177,27 @@ const GL = (function(){
 
     void main(){
       vec2 uv = gl_FragCoord.xy / u_res;
+      float wetGlint = 0.0;
+      if(u_wet > 0.015){
+        // Physical optical water-droplet refraction & downward trickling meniscus on glass
+        vec2 dp = uv * vec2(11.0, 9.5) + vec2(0.0, -u_ang.w * 0.42);
+        vec2 ci = floor(dp), cf = fract(dp) - 0.5;
+        float h = hash(ci);
+        if(h > 0.48){
+          vec2 off = (vec2(hash(ci + 3.1), hash(ci + 7.7)) - 0.5) * 0.38;
+          vec2 dv = cf - off;
+          float rr = 0.14 + 0.18 * fract(h * 19.3);
+          float d2 = length(dv * vec2(1.0, 0.72));
+          if(d2 < rr){
+            float k = (1.0 - d2 / rr) * u_wet;
+            uv += dv * k * 0.042;
+            wetGlint = smoothstep(rr * 0.55, rr, d2) * k * 0.28;
+          }
+        }
+        // subtle bottom lens water sheet wave
+        float sheet = smoothstep(0.28, 0.0, uv.y) * u_wet;
+        uv.x += sin(uv.y * 42.0 + u_ang.w * 3.5) * 0.004 * sheet;
+      }
       float px = u_rect.x + uv.x * u_rect.z;
       float py = u_rect.y + (1.0 - uv.y) * u_rect.w;
 
@@ -1964,6 +2304,9 @@ const GL = (function(){
         col = mix(col, horCol, clamp(haze, 0.0, 0.97));
       }
 
+      // Water droplet specular rim glint
+      col += vec3(0.76, 0.88, 0.92) * wetGlint * (0.35 + 0.65 * L);
+
       // ACES-inspired filmic photographic tone-mapping
       col = max(col, 0.0) * 1.08;
       col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
@@ -2060,6 +2403,7 @@ const GL = (function(){
       gl.uniform2f(u.u_pos, ((env.cam.x%2048)+2048)%2048, ((env.cam.y%2048)+2048)%2048);
       gl.uniform4f(u.u_env, Ld, pal.dusk||0, wx.fog||0, wx.rain?1:0);
       gl.uniform4f(u.u_env2, wx.swell||1, light||0, (G.wind&&G.wind.x)||3, (G.wind&&G.wind.y)||1);
+      gl.uniform1f(u.u_wet, env.main ? (G.wet||0) : 0);
       gl.uniform3fv(u.u_skyT, c3(pal.skyT));
       gl.uniform3fv(u.u_skyH, c3(pal.skyH));
       gl.uniform3fv(u.u_seaH, c3(pal.seaH));
@@ -2079,6 +2423,410 @@ const GL = (function(){
       gl.uniform1f(u.u_spd, spd);
       gl.uniform1f(u.u_light, light);
       gl.drawArrays(gl.TRIANGLES,0,6);
+      return cv;
+    }
+  };
+})();
+
+/* ================= WebGL 3D procedural warship & Arctic iceberg renderer ================= */
+const GL3D = (function(){
+  const cv=document.createElement('canvas');
+  const gl=cv.getContext('webgl',{alpha:true,antialias:true,depth:true,stencil:false,premultipliedAlpha:true,preserveDrawingBuffer:true});
+  if(!gl) return {ok:false};
+
+  const VS=`
+    attribute vec3 a_pos;
+    attribute vec3 a_nrm;
+    attribute vec3 a_col;
+    attribute float a_part;
+    uniform vec4 u_rect;    // bx0, by0, bw, bh
+    uniform vec4 u_cam;     // CX, hy, f, eye
+    uniform vec4 u_cpos;    // cam.x, cam.y, sin(camBrg), cos(camBrg)
+    uniform vec4 u_obj;     // obj.x, obj.y, zOff, hRad
+    uniform vec4 u_pose;    // rollRad, pitchRad, breakAmt, turAng
+    uniform vec4 u_tur;     // turU, turZ, isTurret, scale
+    varying vec3 v_nrm;
+    varying vec3 v_col;
+    varying vec3 v_loc;
+    varying float v_wz;
+
+    vec2 rot2(vec2 v, float a){ float s=sin(a), c=cos(a); return vec2(v.x*c - v.y*s, v.x*s + v.y*c); }
+
+    void main(){
+      vec3 p = a_pos;
+      vec3 n = a_nrm;
+      // Optional 3D turret rotation tracking the submarine
+      if(u_tur.z > 0.5){
+        p *= u_tur.w;
+        vec2 rp = rot2(p.xy, -u_pose.w);
+        vec2 rn = rot2(n.xy, -u_pose.w);
+        p.xy = rp; n.xy = rn;
+        p.x += u_tur.x; p.z += u_tur.y;
+      }
+      // Midships structural break-up jackknife (bow & stern split and pitch apart)
+      float pSign = u_tur.z > 0.5 ? (u_tur.x >= 0.0 ? 1.0 : -1.0) : a_part;
+      if(u_pose.z > 0.001 && abs(pSign) > 0.5){
+        float sgn = pSign > 0.0 ? 1.0 : -1.0;
+        float bAng = sgn * u_pose.z * 0.44;
+        vec2 piv = vec2(0.0, 1.2);
+        vec2 xz = rot2(vec2(p.x, p.z) - piv, bAng) + piv;
+        vec2 nxz = rot2(vec2(n.x, n.z), bAng);
+        p.x = xz.x + sgn * u_pose.z * 3.8;
+        p.z = xz.y - u_pose.z * 2.2;
+        n.x = nxz.x; n.z = nxz.y;
+      }
+      // Ship roll (list) and pitch
+      vec2 yz = rot2(vec2(p.y, p.z), u_pose.x);
+      vec2 nyz = rot2(vec2(n.y, n.z), u_pose.x);
+      p.y = yz.x; p.z = yz.y; n.y = nyz.x; n.z = nyz.y;
+      vec2 xz2 = rot2(vec2(p.x, p.z), u_pose.y);
+      vec2 nxz2 = rot2(vec2(n.x, n.z), u_pose.y);
+      p.x = xz2.x; p.z = xz2.y; n.x = nxz2.x; n.z = nxz2.y;
+
+      // Local ship (u=fwd, v=stbd, z=up) -> World (East, North, Up)
+      float sh = sin(u_obj.w), ch = cos(u_obj.w);
+      float wx = u_obj.x + p.x * sh + p.y * ch;
+      float wy = u_obj.y + p.x * ch - p.y * sh;
+      float wz = p.z + u_obj.z;
+      vec3 wn = normalize(vec3(n.x * sh + n.y * ch, n.x * ch - n.y * sh, n.z));
+
+      // Camera space (exact match with 2D proj(env, x, y, z))
+      float dx = wx - u_cpos.x, dy = wy - u_cpos.y;
+      float camX = dx * u_cpos.w - dy * u_cpos.z;
+      float camZ = dx * u_cpos.z + dy * u_cpos.w;
+      float cd = max(camZ, 2.0);
+      float sx0 = ((u_cam.x - u_rect.x) / u_rect.z) * 2.0 - 1.0;
+      float sy0 = 1.0 - ((u_cam.y - u_rect.y) / u_rect.w) * 2.0;
+      float ndcX = sx0 * cd + (2.0 * u_cam.z / u_rect.z) * camX;
+      float ndcY = sy0 * cd + (2.0 * u_cam.z / u_rect.w) * (wz - u_cam.w);
+      float ndcZ = (cd * 14002.0 - 56000.0) / 13998.0;
+      gl_Position = vec4(ndcX, ndcY, ndcZ, cd);
+      v_nrm = wn;
+      v_col = a_col;
+      v_loc = a_pos;
+      v_wz = wz;
+    }
+  `;
+
+  const FS=`
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+    #else
+    precision mediump float;
+    #endif
+    varying vec3 v_nrm;
+    varying vec3 v_col;
+    varying vec3 v_loc;
+    varying float v_wz;
+    uniform vec3 u_sunDir;
+    uniform vec3 u_viewDir;
+    uniform vec4 u_env;     // light, dusk, flare, fire
+    uniform vec4 u_fog;     // fogR, fogG, fogB, haze
+    uniform float u_ice;
+
+    float h21(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+
+    void main(){
+      vec3 N = normalize(v_nrm);
+      vec3 V = normalize(u_viewDir);
+      vec3 Ldir = normalize(u_sunDir);
+      float L = u_env.x, dusk = u_env.y, flare = u_env.z, fire = u_env.w;
+
+      // Subtle painted steel plating & salt weathering on warships, glacial facets on icebergs
+      vec3 base = v_col;
+      if(u_ice < 0.5){
+        float seam = smoothstep(0.92, 1.0, abs(sin(v_loc.z * 2.1))) * 0.06 + smoothstep(0.96, 1.0, abs(sin(v_loc.x * 0.45))) * 0.05;
+        float streak = (h21(vec2(floor(v_loc.x * 1.4), floor(v_loc.z * 0.35))) - 0.5) * 0.09;
+        base *= (1.0 - seam + streak);
+        // Dark wet splash darkening near waterline
+        base *= mix(0.62, 1.0, smoothstep(-0.3, 1.25, v_wz));
+      } else {
+        float facet = (h21(floor(v_loc.xz * 0.35)) - 0.5) * 0.08;
+        base = clamp(base + vec3(facet * 0.5, facet * 0.8, facet), 0.0, 1.0);
+        // Deep turquoise waterline ice glow
+        base = mix(vec3(0.14, 0.38, 0.48), base, smoothstep(-0.4, 2.8, v_wz));
+      }
+
+      // Hemisphere ambient (sky top + dark ocean bounce underneath)
+      vec3 skyAmb = mix(vec3(0.05, 0.08, 0.14), vec3(0.46, 0.56, 0.64), L);
+      vec3 seaAmb = mix(vec3(0.015, 0.03, 0.05), vec3(0.09, 0.16, 0.21), L);
+      vec3 amb = mix(seaAmb, skyAmb, clamp(N.z * 0.5 + 0.5, 0.0, 1.0));
+
+      float NoL = max(dot(N, Ldir), 0.0);
+      vec3 sunCol = L > 0.22
+        ? mix(vec3(1.05, 1.00, 0.92), vec3(1.25, 0.68, 0.36), dusk) * min(1.0, L * 1.65)
+        : vec3(0.24, 0.32, 0.48) * (1.0 - L / 0.25);
+
+      vec3 H = normalize(Ldir + V);
+      float specPow = u_ice > 0.5 ? 42.0 : 24.0;
+      float spec = pow(max(dot(N, H), 0.0), specPow) * (u_ice > 0.5 ? 0.45 : 0.26) * (0.2 + 0.8 * L);
+      float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0) * (u_ice > 0.5 ? 0.32 : 0.14) * (0.25 + 0.75 * L);
+
+      vec3 lit = base * (amb * (0.85 + flare * 1.8) + sunCol * NoL * 0.95);
+      lit += sunCol * spec + skyAmb * rim;
+
+      // Glacial subsurface scattering in icebergs
+      if(u_ice > 0.5){
+        float sss = pow(max(dot(V, -Ldir + N * 0.5), 0.0), 2.5) * (0.25 + 0.75 * L);
+        lit += vec3(0.10, 0.36, 0.44) * sss * 0.65;
+      }
+      // Flickering warm deck fire bounce light when burning
+      if(fire > 0.01){
+        float fm = clamp(1.0 - abs(v_loc.x) * 0.025, 0.15, 1.0) * fire;
+        lit += vec3(1.0, 0.42, 0.10) * fm * (0.35 + 0.65 * max(0.0, N.z + 0.35)) * 0.55;
+      }
+
+      // Exponential marine haze matching ocean & sky
+      vec3 col = mix(lit, u_fog.rgb, clamp(u_fog.a, 0.0, 0.95));
+      col = max(col, 0.0) * 1.08;
+      col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
+      gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+    }
+  `;
+
+  function compile(type, src){
+    const s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){ console.warn('GL3D shader:',gl.getShaderInfoLog(s)); return null; }
+    return s;
+  }
+  const vs=compile(gl.VERTEX_SHADER,VS), fs=compile(gl.FRAGMENT_SHADER,FS);
+  if(!vs||!fs) return {ok:false};
+  const prog=gl.createProgram(); gl.attachShader(prog,vs); gl.attachShader(prog,fs); gl.linkProgram(prog);
+  if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){ console.warn('GL3D link:',gl.getProgramInfoLog(prog)); return {ok:false}; }
+  const U={};
+  const nu=gl.getProgramParameter(prog,gl.ACTIVE_UNIFORMS);
+  for(let i=0;i<nu;i++){ const info=gl.getActiveUniform(prog,i); U[info.name]=gl.getUniformLocation(prog,info.name); }
+  const A={ pos:gl.getAttribLocation(prog,'a_pos'), nrm:gl.getAttribLocation(prog,'a_nrm'), col:gl.getAttribLocation(prog,'a_col'), part:gl.getAttribLocation(prog,'a_part') };
+
+  // Mesh builder helpers (10 floats/vertex: pos3, nrm3, col3, part1)
+  function pushTri(arr, a, b, c, col, part){
+    const ux=b[0]-a[0], uy=b[1]-a[1], uz=b[2]-a[2];
+    const vx=c[0]-a[0], vy=c[1]-a[1], vz=c[2]-a[2];
+    let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
+    const len=Math.hypot(nx,ny,nz)||1; nx/=len; ny/=len; nz/=len;
+    for(const p of [a,b,c]) arr.push(p[0],p[1],p[2], nx,ny,nz, col[0],col[1],col[2], part);
+  }
+  function pushQuad(arr, a, b, c, d, col, part){ pushTri(arr,a,b,c,col,part); pushTri(arr,a,c,d,col,part); }
+  function pushBox(arr, u0, u1, v0, v1, z0, z1, col, roofCol, part){
+    const rc=roofCol||col.map(x=>Math.min(1,x*1.12));
+    const p000=[u0,v0,z0], p100=[u1,v0,z0], p110=[u1,v1,z0], p010=[u0,v1,z0];
+    const p001=[u0,v0,z1], p101=[u1,v0,z1], p111=[u1,v1,z1], p011=[u0,v1,z1];
+    pushQuad(arr, p001, p101, p111, p011, rc, part);  // top
+    pushQuad(arr, p010, p110, p111, p011, col, part); // starboard (+v)
+    pushQuad(arr, p100, p000, p001, p101, col, part); // port (-v)
+    pushQuad(arr, p110, p100, p101, p111, col, part); // front (+u)
+    pushQuad(arr, p000, p010, p011, p001, col, part); // back (-u)
+  }
+  function pushCyl(arr, uc, vc, z0, z1, ru, rv, segs, col, topCol, part, rakeU=0){
+    const tc=topCol||[0.09,0.10,0.11];
+    for(let i=0;i<segs;i++){
+      const a0=i/segs*TAU, a1=(i+1)/segs*TAU;
+      const c0=Math.cos(a0), s0=Math.sin(a0), c1=Math.cos(a1), s1=Math.sin(a1);
+      const b0=[uc+c0*ru, vc+s0*rv, z0], b1=[uc+c1*ru, vc+s1*rv, z0];
+      const t0=[uc+rakeU+c0*ru*.94, vc+s0*rv*.94, z1], t1=[uc+rakeU+c1*ru*.94, vc+s1*rv*.94, z1];
+      const midZ=(z0+z1)*.5;
+      const m0=[uc+rakeU*.5+c0*ru*.97, vc+s0*rv*.97, midZ], m1=[uc+rakeU*.5+c1*ru*.97, vc+s1*rv*.97, midZ];
+      pushQuad(arr, b0, b1, m1, m0, col, part);
+      pushQuad(arr, m0, m1, t1, t0, topCol?col.map(x=>x*.72):col, part);
+      pushTri(arr, [uc+rakeU, vc, z1], t0, t1, tc, part);
+    }
+  }
+  function makeBuf(arr){
+    const b=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
+    return {b, n:arr.length/10};
+  }
+
+  // Reusable 3D gun turret + twin/triple barrels mesh (local to turret pivot)
+  const turArr=[];
+  pushBox(turArr, -1.6, 1.8, -1.25, 1.25, 0, 1.2, [0.42,0.46,0.50], [0.50,0.54,0.58], 0);
+  pushBox(turArr, -1.0, 1.4, -0.95, 0.95, 1.2, 1.75, [0.46,0.50,0.54], [0.54,0.58,0.62], 0);
+  // Twin gun barrels protruding forward (+u)
+  pushBox(turArr, 1.3, 5.2, -0.45, -0.18, 0.72, 0.98, [0.24,0.27,0.30], [0.32,0.35,0.38], 0);
+  pushBox(turArr, 1.3, 5.2,  0.18,  0.45, 0.72, 0.98, [0.24,0.27,0.30], [0.32,0.35,0.38], 0);
+  const TUR_MESH = makeBuf(turArr);
+
+  const shipCache={};
+  function getShipMesh(T){
+    const ck = T.key + (T.neutral?'_n':'');
+    if(shipCache[ck]) return shipCache[ck];
+    const arr=[], turrets=[];
+    const L=T.L, B=T.B, fb=T.fb;
+    const isWar=!T.neutral && T.key!=='tanker' && T.key!=='uboat';
+    const hullC = T.neutral ? [0.42,0.44,0.44] : T.key==='uboat' ? [0.28,0.32,0.35] : [0.44,0.49,0.54];
+    const deckC = T.key==='uboat' ? [0.20,0.24,0.26] : [0.36,0.35,0.31];
+    const supC  = [0.56,0.61,0.66];
+    const darkC = [0.20,0.24,0.28];
+    const bootC = [0.38,0.14,0.12];
+
+    // 1) Sculpted 3D Hull across 16 longitudinal stations with bow flare & stern taper
+    const N=16;
+    const beamAt = s => { // s in [-0.5, 0.5]
+      if(s>.22){ const t=(s-.22)/.28; return B*.5*Math.pow(Math.max(0.02,1-t*t), .75); }
+      if(s<-.26){ const t=(-s-.26)/.24; return B*.5*Math.pow(Math.max(0.08,1-t*t*.85), .7); }
+      return B*.5;
+    };
+    const sheerAt = s => fb + (s>.18 ? (s-.18)*fb*.95 : 0) + (s<-.3 ? (-s-.3)*fb*.25 : 0);
+    for(let i=0;i<N;i++){
+      const s0=-.5+i/N, s1=-.5+(i+1)/N, sm=(s0+s1)*.5;
+      const u0=s0*L, u1=s1*L, part=sm>=0?1:-1;
+      const w0=beamAt(s0), w1=beamAt(s1);
+      const fl0=s0>.15?1.18:1.0, fl1=s1>.15?1.18:1.0; // Atlantic clipper bow flare
+      const zt0=sheerAt(s0), zt1=sheerAt(s1), zb=0.85, zk=-2.4;
+      // Baltic camo stripe modulation on warships
+      let sc = hullC;
+      if(isWar){
+        const band = Math.floor((sm + 0.5) * 6.5);
+        if(band===1 || band===3 || band===5) sc=[0.24,0.28,0.33];
+        else if(band===2 || band===4) sc=[0.58,0.63,0.68];
+      } else if(T.neutral && ((sm>-.28&&sm<-.16)||(sm>.12&&sm<.24))){
+        sc=[0.18,0.38,0.68]; // Swedish neutral hull markings
+      }
+      // Boot-topping (keel -> waterline) both sides
+      pushQuad(arr, [u0,w0*.82,zk],[u1,w1*.82,zk],[u1,w1,zb],[u0,w0,zb], bootC, part);
+      pushQuad(arr, [u1,-w1*.82,zk],[u0,-w0*.82,zk],[u0,-w0,zb],[u1,-w1,zb], bootC, part);
+      // Freeboard flanks (waterline -> sheer deck) both sides
+      pushQuad(arr, [u0,w0,zb],[u1,w1,zb],[u1,w1*fl1,zt1],[u0,w0*fl0,zt0], sc, part);
+      pushQuad(arr, [u1,-w1,zb],[u0,-w0,zb],[u0,-w0*fl0,zt0],[u1,-w1*fl1,zt1], sc, part);
+      // Weather deck cap
+      pushQuad(arr, [u0,-w0*fl0,zt0],[u1,-w1*fl1,zt1],[u1,w1*fl1,zt1],[u0,w0*fl0,zt0], deckC, part);
+    }
+    // Transom stern cap
+    const ws=beamAt(-.5), zts=sheerAt(-.5);
+    pushQuad(arr, [-L*.5,-ws,-2.4],[-L*.5,ws,-2.4],[-L*.5,ws,zts],[-L*.5,-ws,zts], hullC, -1);
+
+    // 2) Extrude 3D superstructure, funnels, masts, yardarms & turrets from T.prof
+    for(const sh of T.prof){
+      if(sh.t==='r'){
+        const u0=sh.x0*L, u1=sh.x1*L, um=(u0+u1)*.5, part=um>=0?1:-1;
+        const bw = B * (sh.y1 > fb+9 ? 0.24 : sh.s===1 ? 0.34 : 0.28);
+        const bc = sh.s===1 ? supC : sh.s===2 ? darkC : hullC;
+        pushBox(arr, u0, u1, -bw, bw, sh.y0, sh.y1, bc, bc.map(x=>x*1.12), part);
+        // Dark bridge observation slit on upper superstructures
+        if(sh.s===1 && sh.y1-sh.y0 > 2.2){
+          const wy0=lerp(sh.y0,sh.y1,.58), wy1=lerp(sh.y0,sh.y1,.74);
+          pushBox(arr, u0-.08, u1+.08, -(bw+.08), bw+.08, wy0, wy1, [0.06,0.09,0.11], [0.08,0.11,0.13], part);
+        }
+      } else if(sh.t==='p' && sh.fun){
+        const xs=sh.pts.map(p=>p[0]*L), ys=sh.pts.map(p=>p[1]);
+        const u0=Math.min(...xs), u1=Math.max(...xs), z0=Math.min(...ys), z1=Math.max(...ys);
+        const uc=(u0+u1)*.5, ru=Math.max(1.2,(u1-u0)*.48), rv=Math.max(1.0,B*.14), part=uc>=0?1:-1;
+        pushCyl(arr, uc, 0, z0, z1, ru, rv, 10, supC, [0.07,0.08,0.09], part, -ru*.35);
+      } else if(sh.t==='p' && !sh.hull && !sh.fun){
+        const xs=sh.pts.map(p=>p[0]*L), ys=sh.pts.map(p=>p[1]);
+        const uc=(Math.min(...xs)+Math.max(...xs))*.5, z0=Math.min(...ys);
+        const sc = clamp(B/14, .55, 1.55);
+        turrets.push({u:uc, z:z0, scale:sc, part:uc>=0?1:-1});
+      } else if(sh.t==='m'){
+        const uc=sh.x*L, r=Math.max(.35, sh.w*.42), part=uc>=0?1:-1;
+        pushCyl(arr, uc, 0, sh.y0, sh.y1, r, r, 6, darkC, darkC, part, 0);
+        // Horizontal 3D yardarm & crow's nest
+        const yYard=lerp(sh.y0,sh.y1,.72), yw=Math.max(2.2, B*.36);
+        pushBox(arr, uc-r*.7, uc+r*.7, -yw, yw, yYard-r*.5, yYard+r*.5, darkC, darkC, part);
+        const yNest=lerp(sh.y0,sh.y1,.54);
+        pushCyl(arr, uc, 0, yNest-.5, yNest+.6, r*2.1, r*2.1, 6, supC, darkC, part, 0);
+      }
+    }
+    // 3) Lifeboats slung along midships
+    if(!T.sub && L>=80){
+      for(const su of [-.16, -.04]){
+        const bu=su*L, bl=Math.min(7,L*.045), bv=B*.44, part=bu>=0?1:-1;
+        pushBox(arr, bu-bl*.5, bu+bl*.5,  bv-.7,  bv+.7, fb+.6, fb+1.8, [0.74,0.74,0.70], [0.80,0.80,0.76], part);
+        pushBox(arr, bu-bl*.5, bu+bl*.5, -bv-.7, -bv+.7, fb+.6, fb+1.8, [0.74,0.74,0.70], [0.80,0.80,0.76], part);
+      }
+    }
+    shipCache[ck] = {hull:makeBuf(arr), turrets};
+    return shipCache[ck];
+  }
+
+  // Procedural 3D faceted Arctic iceberg mesh (cached per seed)
+  const bergCache={};
+  function getBergMesh(seed, r, h){
+    const ck = seed.toFixed(1);
+    if(bergCache[ck]) return bergCache[ck];
+    const arr=[];
+    const rng = i => Math.abs(Math.sin(seed*12.7 + i*78.233)*43758.5453)%1;
+    const S=12;
+    const base=[], mid=[], top=[];
+    for(let i=0;i<S;i++){
+      const a=i/S*TAU, rr=r*(.76+.36*rng(i));
+      base.push([Math.cos(a)*rr*1.12, Math.sin(a)*rr*1.12, -3.5]);
+      mid.push([Math.cos(a+.12)*rr*.86, Math.sin(a+.12)*rr*.86, h*(.34+.26*rng(i+20))]);
+      top.push([Math.cos(a-.08)*rr*.38, Math.sin(a-.08)*rr*.38, h*(.68+.32*rng(i+40))]);
+    }
+    const peak=[r*(rng(70)-.5)*.3, r*(rng(71)-.5)*.3, h*1.08];
+    const colLow=[0.42,0.68,0.78], colMid=[0.74,0.86,0.92], colTop=[0.93,0.96,0.99];
+    for(let i=0;i<S;i++){
+      const j=(i+1)%S;
+      pushQuad(arr, base[i], base[j], mid[j], mid[i], colLow, 0);
+      pushQuad(arr, mid[i], mid[j], top[j], top[i], colMid, 0);
+      pushTri(arr, top[i], top[j], peak, colTop, 0);
+    }
+    bergCache[ck]=makeBuf(arr);
+    return bergCache[ck];
+  }
+
+  function prepDraw(env, bx0, by0, bw, bh, haze, flare, fire, ice){
+    const scale=Math.min(1, 560/Math.max(bw,bh,1));
+    const gw=Math.max(32,Math.round(bw*scale)), gh=Math.max(32,Math.round(bh*scale));
+    if(cv.width!==gw||cv.height!==gh){ cv.width=gw; cv.height=gh; }
+    gl.viewport(0,0,gw,gh);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    gl.clearColor(0,0,0,0);
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(prog);
+    const pal=G.pal, Ld=G.light===undefined?(G.night?0:1):G.light;
+    const sunEl=lerp(-1.5,17,Math.min(1,Ld*1.25))*D2R;
+    const sBrg=(G.sunBrg||0)*D2R, lBrg=Ld>.22?sBrg:sBrg+Math.PI, lEl=Ld>.22?sunEl:.41;
+    const fogC=G.wx.fog?pal.fogC:pal.skyH;
+    const cb=env.cam.brg*D2R;
+    gl.uniform4f(U.u_rect, bx0, by0, bw, bh);
+    gl.uniform4f(U.u_cam, env.CX, env.hy, env.f, env.eye);
+    gl.uniform4f(U.u_cpos, env.cam.x, env.cam.y, Math.sin(cb), Math.cos(cb));
+    gl.uniform3f(U.u_sunDir, Math.sin(lBrg)*Math.cos(lEl), Math.cos(lBrg)*Math.cos(lEl), Math.sin(lEl));
+    gl.uniform3f(U.u_viewDir, -Math.sin(cb), -Math.cos(cb), 0.08);
+    gl.uniform4f(U.u_env, Ld, pal.dusk||0, flare||0, fire||0);
+    gl.uniform4f(U.u_fog, fogC[0]/255, fogC[1]/255, fogC[2]/255, haze);
+    gl.uniform1f(U.u_ice, ice?1:0);
+    return [gw,gh];
+  }
+  function drawMesh(m){
+    gl.bindBuffer(gl.ARRAY_BUFFER, m.b);
+    gl.enableVertexAttribArray(A.pos); gl.vertexAttribPointer(A.pos,3,gl.FLOAT,false,40,0);
+    gl.enableVertexAttribArray(A.nrm); gl.vertexAttribPointer(A.nrm,3,gl.FLOAT,false,40,12);
+    gl.enableVertexAttribArray(A.col); gl.vertexAttribPointer(A.col,3,gl.FLOAT,false,40,24);
+    gl.enableVertexAttribArray(A.part); gl.vertexAttribPointer(A.part,1,gl.FLOAT,false,40,36);
+    gl.drawArrays(gl.TRIANGLES,0,m.n);
+  }
+
+  return {
+    ok:true, cv,
+    renderShip(env, e, bx0, by0, bw, bh, bob, drop, tilt, haze, flare){
+      const mesh=getShipMesh(e.T);
+      const fireAmt = e.burnT || e.sinking>0 ? (.55+.45*Math.sin(G.rt*14+e.ph)) : 0;
+      prepDraw(env, bx0, by0, bw, bh, haze, flare, fireAmt, false);
+      const brk = e.broken ? clamp((e.sinking - e.breakAt)*1.8, 0, 1) : 0;
+      const list = (e.sinking>0 ? e.tilt*Math.min(1,e.sinking*1.5)*.45 : 0) + Math.sin(G.rt*.8+e.ph)*.025*G.wx.swell;
+      const pitch = (e.sinking>0 && !e.broken ? e.tilt*e.sinking*.24 : 0) + Math.sin(G.rt*.6+e.ph)*.008*G.wx.swell;
+      gl.uniform4f(U.u_obj, e.x, e.y, bob-drop, e.h*D2R);
+      gl.uniform4f(U.u_pose, list, pitch, brk, e.turA||0);
+      gl.uniform4f(U.u_tur, 0, 0, 0, 1);
+      drawMesh(mesh.hull);
+      for(const tu of mesh.turrets){
+        gl.uniform4f(U.u_tur, tu.u, tu.z, 1, tu.scale);
+        drawMesh(TUR_MESH);
+      }
+      return cv;
+    },
+    renderBerg(env, b, bx0, by0, bw, bh, haze, flare){
+      const mesh=getBergMesh(b.seed, b.r, b.h);
+      prepDraw(env, bx0, by0, bw, bh, haze, flare, 0, true);
+      const bob=Math.sin(G.rt*.45+b.seed)*.28*G.wx.swell;
+      gl.uniform4f(U.u_obj, b.x, b.y, bob, b.rot);
+      gl.uniform4f(U.u_pose, Math.sin(G.rt*.35+b.seed)*.012, 0, 0, 0);
+      gl.uniform4f(U.u_tur, 0, 0, 0, 1);
+      drawMesh(mesh);
       return cv;
     }
   };
@@ -2134,11 +2882,18 @@ function drawScope(){
 
   c.save(); c.translate(sx,sy);
   c.beginPath(); c.arc(CX,CY,R,0,TAU); c.clip();
-  c.save(); c.translate(CX,CY); c.rotate(roll); c.translate(-CX,-CY);
+  c.save(); c.translate(CX,CY); c.rotate(roll);
+  if(G.focusBlur>.02){
+    const breath=1+G.focusBlur*.035;
+    c.scale(breath,breath);
+    try{ c.filter=`blur(${(G.focusBlur*4.2).toFixed(1)}px)`; }catch(e){}
+  }
+  c.translate(-CX,-CY);
   if(G.hydro) drawHydro(c,R,CX,CY);
   else if(eye>.12) drawWorld(c,env);
   else drawUnder(c,env);
   c.restore();
+  if(G.stadim && eye>.12 && !G.hydro) drawStadim(c,env);
   if(eye<.5 && eye>-1.2 && s.scope>.3) G.wet=1;
   if(wx.rain && eye>.12 && !G.hydro){ G.wet=Math.max(G.wet,.45); drawRain(c,R,CX,CY,t); }
   if(G.wet>.02) drawWet(c,R,CX,CY);
@@ -2267,10 +3022,22 @@ function drawWorld(c,env){
     }
   }
 
-  // star shells hanging in the sky + reflected shimmer on the water
+  // star shells hanging under parachutes in the sky + reflected shimmer on the water
   for(const fl of G.flares){ const pr=proj(env,fl.x,fl.y,fl.z); if(!pr) continue; const k=clamp(1-fl.life/fl.max,0,1);
     const r=Math.max(18,64*pr.sc)*(.75+.25*Math.sin(t*23+fl.x));
-    c.save(); c.globalCompositeOperation='lighter'; c.globalAlpha=.95*k;
+    const sway=Math.sin(t*1.6+fl.x*.05)*Math.max(2,10*pr.sc);
+    const chuteH=Math.max(12,38*pr.sc), chuteW=Math.max(6,16*pr.sc);
+    const cxP=pr.x+sway, cyP=pr.y-chuteH;
+    c.save();
+    // Glowing backlit silk parachute canopy & suspension shroud cords
+    c.strokeStyle=`rgba(220,210,180,${.45*k})`; c.lineWidth=Math.max(.6,.35*pr.sc);
+    for(const u of [-.85,-.3,.3,.85]){ c.beginPath(); c.moveTo(pr.x,pr.y-r*.08); c.lineTo(cxP+u*chuteW,cyP+chuteW*.15); c.stroke(); }
+    const pg=c.createRadialGradient(cxP,cyP+chuteW*.2,0,cxP,cyP,chuteW*1.1);
+    pg.addColorStop(0,`rgba(255,235,180,${.78*k})`); pg.addColorStop(.7,`rgba(195,180,150,${.45*k})`); pg.addColorStop(1,`rgba(90,85,75,${.2*k})`);
+    c.fillStyle=pg;
+    c.beginPath(); c.arc(cxP,cyP+chuteW*.15,chuteW,Math.PI,0); c.closePath(); c.fill();
+    // Burning magnesium star-shell flare core
+    c.globalCompositeOperation='lighter'; c.globalAlpha=.95*k;
     c.drawImage(SPR.fire,pr.x-r,pr.y-r,r*2,r*2);
     c.globalAlpha=.7*k; c.drawImage(SPR.puff,pr.x-r*.22,pr.y-r*.22,r*.44,r*.44);
     // water reflection column below flare
@@ -2283,9 +3050,15 @@ function drawWorld(c,env){
   // land (harbour missions)
   if(G.land) drawLand(c,env);
 
+  // oil slicks & floating wreckage on the water surface
+  if(G.slicks.length || G.debris.length) drawSlicksDebris(c,env);
+
   // objects, far to near
   const list=[];
   const maxD=G.night?3800:10500;
+  for(const b of G.bergs){ const d=dist(cam.x,cam.y,b.x,b.y); if(d>maxD*1.1) continue;
+    list.push({d,fn:()=>drawBerg(c,env,b,d)}); }
+  for(const dc of G.decoys){ const pr=proj(env,dc.x,dc.y,0); if(pr && pr.d<maxD) list.push({d:pr.d,fn:()=>drawDecoy(c,env,pr,dc)}); }
   for(const e of G.ships){ if(e.sunk||e.escaped) continue; const d=dist(cam.x,cam.y,e.x,e.y); if(d>maxD) continue;
     if(e.trail.length) list.push({d:d+e.T.L*.4,fn:()=>drawShipWake(c,env,e)});
     list.push({d,fn:()=>drawShip(c,env,e,d)}); }
@@ -2295,6 +3068,9 @@ function drawWorld(c,env){
   if(G.raft && !G.raft.done && !G.raft.lost){ const pr=proj(env,G.raft.x,G.raft.y,0); if(pr) list.push({d:pr.d,fn:()=>drawRaft(c,env,pr)}); }
   list.sort((a,b)=>b.d-a.d);
   for(const o of list) o.fn();
+
+  // Dynamic night & harbour coastal searchlight beams slicing across the sea
+  if(G.night || G.batteries.length) drawSearchlights(c,env);
 
   // volumetric fog and rain mist hugging the horizon
   if(wx.fog>0){
@@ -2652,7 +3428,18 @@ function drawShip(c,env,e,d){
     }
   };
 
-  // 1) REAL wave-displaced water reflection & waterline contact ambient occlusion below wl
+  // 1) Render 3D WebGL warship (if supported & visible) + REAL wave-displaced water reflection
+  const use3D = GL3D.ok && big > 7;
+  let gl3Rect = null;
+  if(use3D){
+    const shipH3 = Math.max(20, (T.Hmax + 14) * sc);
+    const spanW3 = Math.min(env.R * 2.5, Math.max(big * 1.55, T.B * sc * 3.0) + 42);
+    const bh3 = Math.min(env.R * 2.2, shipH3 + Math.max(14, 7 * sc));
+    const bx0 = sx - spanW3 * .5, by0 = wl - shipH3;
+    GL3D.renderShip(env, e, bx0, by0, spanW3, bh3, bob, drop, tilt, haze, flare);
+    gl3Rect = {bx0, by0, bw:spanW3, bh:bh3, shipH:shipH3};
+  }
+
   if(big>10 && haze<.88){
     const shipH=Math.max(12,(T.Hmax+5)*sc);
     const reflH=Math.min(env.R*.45, Math.max(5, shipH*.62));
@@ -2663,40 +3450,46 @@ function drawShip(c,env,e,d){
     c.fillStyle=aoG;
     c.fillRect(xMin-3, wl, big+6, aoH);
 
-    const reflAlpha=(G.night?.32:.30)*(1-haze)*clamp(1.12-G.wx.swell*.15,.22,1);
-    if(big>24 && reflAlpha>.03){
-      // Render actual painted ship into offscreen buffer, then slice into wave-rippled strips
+    const reflAlpha=(G.night?.34:.32)*(1-haze)*clamp(1.12-G.wx.swell*.15,.24,1);
+    if(use3D && gl3Rect && big>18 && reflAlpha>.03){
+      // Slice wave-rippled reflection directly from the live 3D WebGL warship render!
+      const {bx0, by0, bw, bh} = gl3Rect;
+      const gw = GL3D.cv.width, gh = GL3D.cv.height;
+      const wlPx = Math.max(2, Math.min(gh-1, Math.round(gh * (wl - by0) / bh)));
+      const slices = clamp(Math.round(reflH/2), 10, 30);
+      const dstStep = reflH / slices;
+      const ripAmp = Math.min(10, (1.4 + G.wx.swell*1.4)*(big/140+.35));
+      c.save();
+      for(let si=0;si<slices;si++){
+        const u=si/slices;
+        const sy=wlPx*(1-(si+1)/slices);
+        const sh2=Math.max(1, wlPx/slices);
+        const dy=wl+si*dstStep;
+        const waveShift=Math.sin(si*.95+G.rt*3.4+e.ph)*ripAmp*(.3+.7*u) + Math.sin(si*2.1-G.rt*2.3)*ripAmp*.35;
+        c.globalAlpha=reflAlpha*(1-u*.82)*(.75+.25*Math.sin(si*1.6+G.rt*4.2));
+        c.drawImage(GL3D.cv, 0, sy, gw, sh2, bx0+waveShift, dy, bw, dstStep+.7);
+      }
+      c.restore();
+    } else if(!use3D && big>24 && reflAlpha>.03){
+      // Fallback 2D offscreen reflection
       const spanW=big*1.4+24, spanH=shipH+12;
       const bSc=Math.min(1, 480/Math.max(spanW,1), 240/Math.max(spanH,1));
       const bw=Math.max(16,Math.ceil(spanW*bSc)), bh=Math.max(12,Math.ceil(spanH*bSc));
       const bg=SHIP_BUF.g;
-      bg.setTransform(1,0,0,1,0,0);
-      bg.clearRect(0,0,bw,bh);
-      bg.save();
-      bg.translate(bw/2, bh-2);
-      bg.scale(bSc, bSc);
-      if(tilt) bg.rotate(tilt);
-      bg.translate(-sx, -wl);
-      drawBody(bg, true);
-      bg.restore();
-
-      const slices=clamp(Math.round(reflH/2), 10, 32);
-      const dstStep=reflH/slices;
-      const srcH=Math.max(1, bh-2);
+      bg.setTransform(1,0,0,1,0,0); bg.clearRect(0,0,bw,bh);
+      bg.save(); bg.translate(bw/2, bh-2); bg.scale(bSc, bSc);
+      if(tilt) bg.rotate(tilt); bg.translate(-sx, -wl); drawBody(bg, true); bg.restore();
+      const slices=clamp(Math.round(reflH/2), 10, 32), dstStep=reflH/slices, srcH=Math.max(1, bh-2);
       const ripAmp=Math.min(10, (1.4+G.wx.swell*1.4)*(big/140+.35));
       c.save();
       for(let si=0;si<slices;si++){
-        const u=si/slices;
-        const sy=srcH*(1-(si+1)/slices);
-        const sh2=Math.max(1, srcH/slices);
-        const dy=wl+si*dstStep;
+        const u=si/slices, sy=srcH*(1-(si+1)/slices), sh2=Math.max(1, srcH/slices), dy=wl+si*dstStep;
         const waveShift=Math.sin(si*.95+G.rt*3.4+e.ph)*ripAmp*(.3+.7*u) + Math.sin(si*2.1-G.rt*2.3)*ripAmp*.35;
         c.globalAlpha=reflAlpha*(1-u*.82)*(.75+.25*Math.sin(si*1.6+G.rt*4.2));
         c.drawImage(SHIP_BUF.c, 0, sy, bw, sh2, sx-spanW/2+waveShift, dy, spanW, dstStep+.6);
       }
       c.restore();
     } else if(reflAlpha>.02){
-      // Lightweight reflection for distant ships
       c.save(); c.beginPath(); c.rect(sx-big-20,wl,big*2+40,reflH+4); c.clip();
       c.translate(sx,wl); c.scale(1,-0.5); if(tilt) c.rotate(tilt); c.translate(-sx,-wl);
       c.globalAlpha=reflAlpha*.7; c.fillStyle=rgb(mix(mul(pal.ship[2],.5),pal.seaN,.5));
@@ -2704,14 +3497,14 @@ function drawShip(c,env,e,d){
       c.restore();
     }
 
-    // Flickering orange firelight shimmer on the waves when burning
-    if(e.fire>0){
+    // Flickering orange firelight shimmer on the waves when burning or sinking
+    if(e.burnT>0 || e.sinking>0){
       c.save(); c.globalCompositeOperation='lighter';
       const flk=.72+.28*Math.sin(G.rt*17+e.ph);
-      const fw=Math.max(14,big*.72), fh=Math.max(10,reflH*1.15);
+      const fw=Math.max(16,big*.76), fh=Math.max(12,reflH*1.2);
       const fg=c.createRadialGradient(sx,wl+fh*.22,1,sx,wl+fh*.35,Math.max(fw,fh));
-      fg.addColorStop(0,`rgba(255,155,50,${.42*flk*(1-haze)})`);
-      fg.addColorStop(.48,`rgba(215,78,18,${.18*flk*(1-haze)})`);
+      fg.addColorStop(0,`rgba(255,155,50,${.44*flk*(1-haze)})`);
+      fg.addColorStop(.48,`rgba(215,78,18,${.20*flk*(1-haze)})`);
       fg.addColorStop(1,'rgba(180,45,10,0)');
       c.fillStyle=fg; c.fillRect(sx-fw,wl,fw*2,fh);
       c.restore();
@@ -2721,7 +3514,7 @@ function drawShip(c,env,e,d){
   // 2) Main ship body clipped against a LIVE undulating ocean-wave waterline!
   c.save();
   const wAmp=clamp(.38*Math.sqrt(G.wx.swell)*sc, .35, 3.6);
-  const xL=sx-big-60, xR=sx+big+60, yTopClip=wl-(T.Hmax+20)*sc-80;
+  const xL=sx-big-70, xR=sx+big+70, yTopClip=wl-(T.Hmax+28)*sc-90;
   c.beginPath();
   c.moveTo(xL, yTopClip); c.lineTo(xR, yTopClip);
   const steps=Math.max(8, Math.min(28, Math.round((xR-xL)/14)));
@@ -2731,26 +3524,152 @@ function drawShip(c,env,e,d){
     c.lineTo(wx2, wy);
   }
   c.closePath(); c.clip();
-  if(tilt){ c.translate(sx,wl); c.rotate(tilt); c.translate(-sx,-wl); }
-  drawBody(c, false);
+  if(use3D && gl3Rect){
+    c.drawImage(GL3D.cv, gl3Rect.bx0, gl3Rect.by0, gl3Rect.bw, gl3Rect.bh);
+    // Fine rigging aerials, ensign & night neutral deck lights layered over 3D mesh
+    if(big>100 && T.masts.length>1 && !e.broken){
+      c.strokeStyle=rgb(h2,.45); c.lineWidth=Math.max(.5,.12*sc);
+      const m=T.masts, xA=X(m[0][0]), yA=Y(m[0][1]), xB=X(m[1][0]), yB=Y(m[1][1]);
+      c.beginPath(); c.moveTo(xA,yA); c.quadraticCurveTo((xA+xB)/2, (yA+yB)/2+Math.max(1.5,1.4*sc), xB, yB); c.stroke();
+    }
+    if(T.neutral && G.night && big>14){
+      for(const lx of [-.4,-.3,-.05,.05,.12,.3,.45]){
+        const lxp=X(lx), lyp=Y(T.fb+1.5), lr=Math.max(1,.4*sc);
+        c.fillStyle='rgba(255,215,120,.32)'; c.beginPath(); c.arc(lxp,lyp,lr*3.2,0,TAU); c.fill();
+        c.fillStyle='rgba(255,235,175,.95)'; c.beginPath(); c.arc(lxp,lyp,lr,0,TAU); c.fill();
+      }
+    }
+  } else {
+    if(tilt){ c.translate(sx,wl); c.rotate(tilt); c.translate(-sx,-wl); }
+    drawBody(c, false);
+  }
 
   // 3) Turbulent bow wave spray, hull-side wash & churning stern whitewater
   if(e.v>1.1 && !e.sinking){
     const fa=clamp(e.v/10.5,0,1)*(1-haze)*(G.night?.44+flare*.42:.92);
     const bw=Math.max(4.5,T.B*(1.35+e.v*.10)*sc), bh=Math.max(2,(1.25+e.v*.24)*sc);
-    // Curling bow-wave rooster tail climbing the stem
     c.globalAlpha=fa; c.drawImage(SPR.foam,X(.49)-bw*.58,wl-bh*.95,bw*1.16,bh*1.45);
     c.globalAlpha=fa*.85; c.drawImage(SPR.puff,X(.47)-bw*.28,wl-bh*1.25,bw*.56,bh*1.35);
-    // Secondary shoulder wave breaking back along the forward hull
     c.globalAlpha=fa*.52; c.drawImage(SPR.foam,X(.32)-bw*.55,wl-bh*.65,bw*1.2,bh*.9);
-    // Churning whitewater at stern propellers
     c.globalAlpha=fa*.88; c.drawImage(SPR.foam,X(-.5)-bw*.95,wl-bh*.58,bw*1.9,bh*1.1);
-    // Continuous waterline foam collar hugging the hull
     c.globalAlpha=fa*.46; c.drawImage(SPR.foam,xMin,wl-bh*.42,big,bh*.75);
     c.globalAlpha=1;
   }
   c.restore();
 }
+
+function drawBerg(c,env,b,d){
+  const {f,CX,hy,eye,cam}=env, pal=G.pal;
+  const rel=wrap180(brgTo(cam.x,cam.y,b.x,b.y)-cam.brg);
+  if(Math.abs(rel)>75) return;
+  const sc=f/d, sx=CX+Math.tan(rel*D2R)*f, wl=hy+eye*sc;
+  const bw=Math.min(env.R*2.4, Math.max(16, b.r*2.8*sc+24));
+  const bh=Math.min(env.R*2.0, Math.max(14, b.h*1.45*sc+18));
+  if(Math.abs(sx-CX)-bw*.6>env.R*1.3) return;
+  const hazeD=(G.night?3800:10500)*G.wx.vis;
+  const haze=clamp(1-Math.exp(-d/Math.max(280,hazeD*.52)),0,.94)*(G.night?.78:1);
+  const flare=G.night?flareLight(b.x,b.y):0;
+  const bx0=sx-bw*.5, by0=wl-bh*.84;
+  if(GL3D.ok && bw>10){
+    GL3D.renderBerg(env, b, bx0, by0, bw, bh, haze, flare);
+    // Glacial reflection in Arctic water
+    const reflH=Math.min(env.R*.35, bh*.5);
+    c.save(); c.globalAlpha=(G.night?.22:.28)*(1-haze);
+    c.translate(0, wl*2); c.scale(1, -.55);
+    c.drawImage(GL3D.cv, bx0, by0, bw, bh);
+    c.restore();
+    // Clipped at live undulating waterline
+    c.save();
+    c.beginPath(); c.rect(bx0-4, by0-4, bw+8, wl-by0+2); c.clip();
+    c.drawImage(GL3D.cv, bx0, by0, bw, bh);
+    // Breaking Arctic surf collar around iceberg base
+    c.globalAlpha=(G.night?.25:.62)*(1-haze);
+    c.drawImage(SPR.foam, sx-bw*.44, wl-Math.max(2,3.5*sc), bw*.88, Math.max(2.5,5*sc));
+    c.restore();
+  } else {
+    c.fillStyle=rgb(mix(G.night?[38,58,72]:[215,232,240], pal.skyH, haze));
+    c.beginPath(); c.moveTo(sx-bw*.4,wl); c.lineTo(sx-bw*.18,wl-bh*.75); c.lineTo(sx+bw*.08,wl-bh*.86); c.lineTo(sx+bw*.4,wl); c.closePath(); c.fill();
+  }
+}
+
+function drawSlicksDebris(c,env){
+  // Iridescent dark fuel-oil slicks & bobbing wooden wreckage after a kill
+  for(const sl of G.slicks){
+    const pr=proj(env,sl.x,sl.y,0); if(!pr||pr.d<12) continue;
+    const rx=Math.max(4, sl.r*pr.sc), ry=Math.max(1.2, rx*env.eye/pr.d*1.8);
+    const fade=clamp(1-sl.age/260, .15, 1)*(1-G.wx.fog*.6);
+    c.save();
+    const og=c.createRadialGradient(pr.x,pr.y,rx*.1,pr.x,pr.y,rx);
+    og.addColorStop(0,`rgba(8,10,14,${.58*fade})`);
+    og.addColorStop(.55,`rgba(26,38,44,${.36*fade})`);
+    og.addColorStop(.82,`rgba(58,42,68,${.20*fade})`); // subtle petroleum rainbow sheen
+    og.addColorStop(1,'rgba(12,18,22,0)');
+    c.fillStyle=og;
+    c.beginPath(); c.ellipse(pr.x,pr.y,rx,ry,0,0,TAU); c.fill();
+    c.restore();
+  }
+  for(const db of G.debris){
+    const pr=proj(env,db.x,db.y,0); if(!pr||pr.d<10||pr.d>4500) continue;
+    const w=Math.max(1.5, db.sz*pr.sc), h=Math.max(.9, w*.35);
+    const bob=Math.sin(G.rt*2.1+db.rot)*.22*pr.sc;
+    c.save(); c.translate(pr.x, pr.y+bob); c.rotate(Math.sin(G.rt+db.rot)*.15);
+    c.fillStyle=G.night?'rgba(24,20,16,.85)':db.kind===0?'rgba(110,78,48,.92)':db.kind===1?'rgba(72,76,78,.9)':'rgba(150,126,90,.92)';
+    c.fillRect(-w/2, -h/2, w, h);
+    c.restore();
+  }
+}
+
+function drawDecoy(c,env,pr,dc){
+  const k=clamp(1-dc.life/dc.max,0,1);
+  const w=Math.max(6, dc.r*2.4*pr.sc), h=Math.max(2, w*env.eye/pr.d*1.7);
+  c.save(); c.globalAlpha=(G.night?.4:.78)*k;
+  c.drawImage(SPR.foam, pr.x-w/2, pr.y-h/2, w, h);
+  c.restore();
+}
+
+function drawSearchlights(c,env){
+  const drawCone=(ox,oy,oz,brg,len,alpha)=>{
+    const p0=proj(env,ox,oy,oz); if(!p0||p0.d>6500) return;
+    const a=brg*D2R;
+    const ex=ox+Math.sin(a)*len, ey=oy+Math.cos(a)*len;
+    const p1=proj(env,ex,ey,0);
+    if(!p1) return;
+    const w0=Math.max(2, 2.2*p0.sc), w1=Math.max(16, 115*p1.sc);
+    const dx=p1.x-p0.x, dy=p1.y-p0.y, L=Math.hypot(dx,dy)||1;
+    const nx=-dy/L, ny=dx/L;
+    c.save(); c.globalCompositeOperation='lighter';
+    const gr=c.createLinearGradient(p0.x,p0.y,p1.x,p1.y);
+    gr.addColorStop(0,`rgba(255,250,230,${alpha*.85})`);
+    gr.addColorStop(.25,`rgba(220,236,248,${alpha*.38})`);
+    gr.addColorStop(1,'rgba(180,210,230,0)');
+    c.fillStyle=gr;
+    c.beginPath();
+    c.moveTo(p0.x+nx*w0,p0.y+ny*w0); c.lineTo(p0.x-nx*w0,p0.y-ny*w0);
+    c.lineTo(p1.x-nx*w1,p1.y-ny*w1); c.lineTo(p1.x+nx*w1,p1.y+ny*w1);
+    c.closePath(); c.fill();
+    // Bright incandescent source lamp flare
+    const lr=Math.max(5, 16*p0.sc);
+    const lg=c.createRadialGradient(p0.x,p0.y,0,p0.x,p0.y,lr);
+    lg.addColorStop(0,`rgba(255,255,245,${alpha})`); lg.addColorStop(.4,`rgba(235,245,255,${alpha*.4})`); lg.addColorStop(1,'rgba(200,225,255,0)');
+    c.fillStyle=lg; c.beginPath(); c.arc(p0.x,p0.y,lr,0,TAU); c.fill();
+    // Pool of light on the ocean surface
+    const pw=w1*.9, ph=Math.max(3, pw*env.eye/p1.d*1.6);
+    const pg=c.createRadialGradient(p1.x,p1.y,0,p1.x,p1.y,pw);
+    pg.addColorStop(0,`rgba(225,240,250,${alpha*.26})`); pg.addColorStop(1,'rgba(180,210,230,0)');
+    c.fillStyle=pg; c.beginPath(); c.ellipse(p1.x,p1.y,pw,ph,0,0,TAU); c.fill();
+    c.restore();
+  };
+  if(G.night){
+    for(const e of G.ships){
+      if(e.sunk||e.sinking||e.escaped||e.role!=='escort'||e.alert<SUS) continue;
+      drawCone(e.x, e.y, e.T.fb+6, e.searchBrg, 1900, .58);
+    }
+  }
+  for(const b of G.batteries){
+    drawCone(b.x, b.y, b.z, b.brg, 2800, G.night?.68:.24);
+  }
+}
+
 function drawShipWake(c,env,e){
   const a0=(G.night?.22:.42)*(1-G.wx.fog*.5);
   for(const q of e.trail){
@@ -2789,6 +3708,9 @@ function drawFx(c,env,pr,p){
   } else if(p.k==='smoke'){
     c.globalAlpha=a*(G.night?.65:1);
     c.drawImage(SPR.smoke[p.v],pr.x-r,pr.y-r,r*2,r*2);
+  } else if(p.k==='steam'){
+    c.globalAlpha=a*(G.night?.55:.92);
+    c.drawImage(SPR.puff,pr.x-r*1.25,pr.y-r*1.1,r*2.5,r*2.2);
   } else if(p.k==='water'){
     c.globalAlpha=a*(G.night?.5:.96);
     c.drawImage(SPR.puff,pr.x-r*.82,pr.y-r*1.2,r*1.64,r*2.3);
@@ -2960,6 +3882,7 @@ function gauge(c,x,y,r,label,val,min,max,txt,opt={}){
 function drawRoom(c){
   const s=G.sub, t=G.rt;
   const silent=s.set<=1 && G.maxAlert>=SUS && s.depth>2, alarm=s.hull<30||G.state==='sinking';
+  G.roomHot=[];
   let sx=0, sy=0; if(G.shake>.05){ sx=rnd(-1,1)*G.shake*1.5; sy=rnd(-1,1)*G.shake*1.5; }
   c.save(); c.translate(sx,sy);
   const bg=c.createLinearGradient(0,0,0,H);
@@ -2978,6 +3901,28 @@ function drawRoom(c){
   for(let x=W*.08;x<W;x+=W*.16){ c.beginPath(); c.moveTo(x,0); c.lineTo(x,H); c.stroke(); }
   c.lineWidth=1; c.strokeStyle=silent||alarm?'rgba(140,55,40,.22)':'rgba(150,175,165,.14)';
   for(let x=W*.08;x<W;x+=W*.16){ c.beginPath(); c.moveTo(x+2,0); c.lineTo(x+2,H); c.stroke(); }
+  // hull rivets & weeping / spurting leaks under depth pressure or flooding
+  const leakP = clamp(G.sys.flood*1.2 + (G.shake>1.2?.55:0) + (s.depth>55?(s.depth-55)/60:0), 0, 1.2);
+  for(let i=0;i<6;i++){
+    const rx=W*(.08+i*.16)+1;
+    for(let j=1;j<=4;j++){
+      const ry=H*(.16+j*.18);
+      c.fillStyle='rgba(0,0,0,.45)'; c.beginPath(); c.arc(rx,ry,2,0,TAU); c.fill();
+      if(leakP>.15 && ((i+j)%3===0)){
+        const dropY=ry+((t*130*(1+leakP)+i*53+j*31)%(H-ry));
+        c.strokeStyle=`rgba(165,220,225,${.28*Math.min(1,leakP)})`; c.lineWidth=1.2;
+        c.beginPath(); c.moveTo(rx,ry); c.lineTo(rx,ry+18*Math.min(1,leakP)); c.stroke();
+        c.fillStyle=`rgba(190,235,240,${.55*Math.min(1,leakP)})`;
+        c.beginPath(); c.ellipse(rx,dropY,1.4,3.2,0,0,TAU); c.fill();
+        if(G.sys.flood>.25 || G.shake>2.5){
+          // high-pressure horizontal water spurt from sprung rivet!
+          const dir=(i%2?1:-1), len=24+35*Math.min(1,leakP)+Math.sin(t*29+i)*8;
+          c.strokeStyle=`rgba(205,240,244,${.45*Math.min(1,leakP)})`; c.lineWidth=1.6;
+          c.beginPath(); c.moveTo(rx,ry); c.quadraticCurveTo(rx+dir*len*.5,ry-4,rx+dir*len,ry+18); c.stroke();
+        }
+      }
+    }
+  }
   for(const y of [H*.06,H*.12]){
     const pg=c.createLinearGradient(0,y-6,0,y+6);
     if(silent||alarm){ pg.addColorStop(0,'#5c261e'); pg.addColorStop(.45,'#35140f'); pg.addColorStop(1,'#140604'); }
@@ -2990,12 +3935,15 @@ function drawRoom(c){
     c.beginPath(); c.arc(x,H*.06,10,0,TAU); c.stroke();
     c.fillStyle=silent||alarm?'#4a1d16':'#39433d'; c.beginPath(); c.arc(x,H*.06,4,0,TAU); c.fill();
   }
-  // gauges in the open middle of the screen
-  const phone=W<760, x0=phone?8:W*.23, x1=phone?W-8:W*.77, y0=phone?H*.25:34, y1=phone?H*.6:H*.7;
-  const cw=(x1-x0)/3, rh=(y1-y0)/2.6, r=Math.max(22,Math.min(cw*.36,rh*.36));
-  const gx=i=>x0+cw*(i+.5), gy=j=>y0+rh*(j+.55);
-  gauge(c,gx(0),gy(0),r,'Depth',s.depth,0,100,`${Math.round(s.depth)} m`,{marks:[SCOPE_DEPTH,DEEP]});
-  gauge(c,gx(1),gy(0),r,'Speed',s.spd,0,MAXSPD,`${Math.round(s.spd*KN)} kn`);
+  // interactive gauges in the open middle of the screen
+  const phone=W<760, x0=phone?8:W*.23, x1=phone?W-8:W*.77, y0=phone?H*.24:36, y1=phone?H*.58:H*.66;
+  const cw=(x1-x0)/3, rh=(y1-y0)/2.5, r=Math.max(22,Math.min(cw*.35,rh*.35));
+  const gx=i=>x0+cw*(i+.5), gy=j=>y0+rh*(j+.52);
+  const dMarks=[SCOPE_DEPTH, G.layer, G.seabed||DEEP];
+  gauge(c,gx(0),gy(0),r,'Depth (click)',s.depth,0,100,s.bottomed?'BOTTOM':`${Math.round(s.depth)} m`,{marks:dMarks});
+  G.roomHot.push({x:gx(0)-r,y:gy(0)-r,w:r*2,h:r*2.3,fn:toggleDive});
+  gauge(c,gx(1),gy(0),r,'Speed (click)',s.spd,0,MAXSPD,`${Math.round(s.spd*KN)} kn`);
+  G.roomHot.push({x:gx(1)-r,y:gy(0)-r,w:r*2,h:r*2.3,fn:()=>{ G.sub.set=(G.sub.set+1)%4; G.sub.bottomed=false; S.click(); }});
   // compass repeater
   c.save(); c.translate(gx(2),gy(0));
   c.fillStyle='rgba(0,0,0,.55)'; c.beginPath(); c.arc(r*.06,r*.09,r*1.06,0,TAU); c.fill();
@@ -3012,9 +3960,32 @@ function drawRoom(c){
   gauge(c,gx(0),gy(1.25),r,'Battery',s.batt,0,100,`${Math.round(s.batt)}%`,{red:20});
   gauge(c,gx(1),gy(1.25),r,'Air',s.air,0,100,`${Math.round(s.air)}%`,{red:20});
   gauge(c,gx(2),gy(1.25),r,'Hull',s.hull,0,100,`${Math.round(s.hull)}%`,{red:30});
-  // crew at their stations with subtle overhead rim lighting
-  const cy=phone?H*.69:H*.87, n=G.career.crew.length, cx0=phone?W*.1:W*.29, cx1=phone?W*.9:W*.71;
-  G.career.crew.forEach((cm,i)=>{ const x=cx0+(cx1-cx0)*i/(n-1), bob=Math.sin(t*1.3+i)*1.2, hs=Math.max(7,r*.18);
+
+  // Interactive Glowing TDC Console + Pillenwerfer Decoy Pull-Lever strip
+  const py=gy(1.98), pw=Math.min(x1-x0, 420), px=W/2-pw/2, ph=Math.max(36,r*.78);
+  const tdcW=pw*.64, decW=pw*.32;
+  // TDC console box
+  c.fillStyle='rgba(12,18,16,.88)'; c.strokeStyle='rgba(201,164,92,.55)'; c.lineWidth=1.5;
+  c.fillRect(px,py,tdcW,ph); c.strokeRect(px,py,tdcW,ph);
+  c.fillStyle='#f1d79a'; c.textAlign='left'; c.font=`600 ${Math.max(9,ph*.27)}px 'Barlow Condensed',sans-serif`;
+  c.fillText('TORPEDO DATA COMPUTER (CLICK TOGGLES DIALS)', px+10, py+ph*.38);
+  c.fillStyle='#7fb59a'; c.font=`${Math.max(9,ph*.28)}px ${MONO}`;
+  c.fillText(`${G.salvo}× ${G.det.toUpperCase()} · LEAD ${tdcLeadAngle().toFixed(1)}° · LAYER ${G.layer}m`, px+10, py+ph*.78);
+  G.roomHot.push({x:px,y:py,w:tdcW,h:ph,fn:toggleTdc});
+  // Decoy lever box
+  const dx2=px+pw-decW;
+  c.fillStyle=G.decoyAmmo>0?'rgba(24,38,32,.9)':'rgba(18,18,18,.7)';
+  c.strokeStyle=G.decoyAmmo>0?'#7fb59a':'rgba(150,150,150,.3)';
+  c.fillRect(dx2,py,decW,ph); c.strokeRect(dx2,py,decW,ph);
+  c.fillStyle=G.decoyAmmo>0?'#d8c28c':'#777'; c.textAlign='center'; c.font=`600 ${Math.max(9,ph*.27)}px 'Barlow Condensed',sans-serif`;
+  c.fillText('PILLENWERFER', dx2+decW/2, py+ph*.4);
+  c.fillStyle=G.decoyAmmo>0?'#9fd3b6':'#777'; c.font=`${Math.max(9,ph*.28)}px ${MONO}`;
+  c.fillText(`EJECT (${G.decoyAmmo})`, dx2+decW/2, py+ph*.78);
+  G.roomHot.push({x:dx2,y:py,w:decW,h:ph,fn:dropDecoy});
+
+  // crew at their stations with subtle overhead rim lighting & reactive tension bob
+  const cy=phone?H*.72:H*.88, n=G.career.crew.length, cx0=phone?W*.1:W*.29, cx1=phone?W*.9:W*.71;
+  G.career.crew.forEach((cm,i)=>{ const x=cx0+(cx1-cx0)*i/(n-1), freq=alarm?3.4:silent?0.9:1.4, bob=Math.sin(t*freq+i)*1.3, hs=Math.max(7,r*.18);
     const cg2=c.createLinearGradient(x,cy-hs*4.2+bob,x,cy+bob);
     if(silent||alarm){ cg2.addColorStop(0,'#6e2c22'); cg2.addColorStop(1,'#290d09'); }
     else { cg2.addColorStop(0,'#4e5e55'); cg2.addColorStop(1,'#1e2622'); }
@@ -3032,8 +4003,9 @@ function drawRoom(c){
   // lamps flicker under depth charges
   if(G.shake>3 && Math.random()<.35){ c.fillStyle='rgba(0,0,0,.45)'; c.fillRect(-20,-20,W+40,H+40); }
   c.textAlign='center'; c.font=`${Math.max(11,Math.min(W,H)*.022)}px ${MONO}`; c.fillStyle=silent||alarm?'#ff9b88':'#8e9a92';
-  c.fillText((silent?'RIG FOR SILENT RUNNING':alarm?'DAMAGE CONTROL':'CONTROL ROOM')+(phone?'  ·  Room returns to the periscope':''), W/2, phone?H*.225:18+Math.min(W,H)*.02);
-  if(!phone){ c.fillStyle='rgba(233,226,207,.45)'; c.fillText('R (or Room) returns to the periscope', W/2, H-8); }
+  c.fillText((s.bottomed?'BOTTOMED ON SEABED':silent?'RIG FOR SILENT RUNNING':alarm?'DAMAGE CONTROL':'CONTROL ROOM')+(phone?'  ·  Room returns to periscope':''), W/2, phone?H*.215:18+Math.min(W,H)*.02);
+  if(!phone){ c.fillStyle='rgba(233,226,207,.55)'; c.fillText('Click gauges / TDC / Decoy to operate · R (or click here) returns to periscope', W/2, H-8);
+    G.roomHot.push({x:W*.25,y:H-28,w:W*.5,h:28,fn:toggleRoom}); }
   c.restore();
 }
 function hearRange(e){ return (e.T.sub ? (e.dep<1?7000:2600) : 9000)*(1+.08*crewK('sonar')); }
@@ -3045,6 +4017,9 @@ function hydroAt(b){
     const d=dist(s.x,s.y,e.x,e.y), hr=hearRange(e); if(d>hr) continue;
     const amp=shipNoise(e)*Math.pow(1-d/hr,1.3), w=3+d/1600, db=wrap180(brgTo(s.x,s.y,e.x,e.y)+e.jit*.5-b);
     const v=amp*Math.exp(-db*db/(2*w*w)); I+=v; if(v>bi){ bi=v; best=e; } }
+  for(const dc of G.decoys){ const d=dist(s.x,s.y,dc.x,dc.y); if(d>2400) continue;
+    const db=wrap180(brgTo(s.x,s.y,dc.x,dc.y)-b), v=1.1*(1-d/2400)*(1-dc.life/dc.max)*Math.exp(-db*db/45);
+    I+=v; if(v>bi){ bi=v; best={decoy:true}; } }
   for(const t of G.torps){ if(!t.alive||!t.enemy) continue; const d=dist(s.x,s.y,t.x,t.y); if(d>3000) continue;
     const db=wrap180(brgTo(s.x,s.y,t.x,t.y)-b), v=1.2*(1-d/3000)*Math.exp(-db*db/18); I+=v; if(v>bi){ bi=v; best={torp:true}; } }
   return {i:I, e:best, v:bi};
@@ -3070,9 +4045,10 @@ function drawHydro(c,R,CX,CY){
   const a=G.scopeBrg*D2R; c.strokeStyle='#f1d79a'; c.lineWidth=2.5;
   c.beginPath(); c.moveTo(CX+Math.sin(a)*R*.1,CY-Math.cos(a)*R*.1); c.lineTo(CX+Math.sin(a)*(r1+4),CY-Math.cos(a)*(r1+4)); c.stroke();
   const h=hydroAt(G.scopeBrg);
-  let cls='No contact on this bearing', det='Sweep the dial. Peaks in the green trace are ships.';
+  let cls='No contact on this bearing', det='Sweep the dial (binaural L/R audio). Peaks are contacts.';
   if(h.e && h.v>.05){ const e=h.e;
-    if(e.torp){ cls='TORPEDO! High-speed propellers'; det='Turn away or dive below 30 m!'; }
+    if(e.torp){ cls='TORPEDO! High-speed propellers'; det='Turn away, drop a decoy (K), or dive below 30 m!'; }
+    else if(e.decoy){ cls='ACOUSTIC DECOY · Pillenwerfer bubble screen'; det='Effervescent cloud masking your screws & luring escorts.'; }
     else {
       cls = e.T.sub ? (e.dep<1?'Diesel engines · submarine on the surface':'Faint electric motors · submarine') :
         e.T.neutral ? 'Slow single screw · merchant ship' : e.T.L>=150 ? 'Heavy, slow turbines · big warship' : 'Fast, light screws · escort';
@@ -3089,11 +4065,41 @@ const CRACKS = Array.from({length:8},()=>{ const a=rnd(0,TAU), pts=[[Math.cos(a)
 function drawCracks(c,R,CX,CY,k){
   c.fillStyle=`rgba(165,178,174,${.18*k})`; c.fillRect(CX-R,CY-R,2*R,2*R);
   const n=Math.ceil(CRACKS.length*k);
-  // dark shadow edge + bright internal refraction edge
   c.strokeStyle=`rgba(10,16,18,${.55*k})`; c.lineWidth=1.8;
   for(let i=0;i<n;i++){ c.beginPath(); CRACKS[i].forEach((q,j)=>{ const x=CX+q[0]*R+1, y=CY+q[1]*R+1; j?c.lineTo(x,y):c.moveTo(x,y); }); c.stroke(); }
   c.strokeStyle=`rgba(238,248,248,${.72*k})`; c.lineWidth=1;
   for(let i=0;i<n;i++){ c.beginPath(); CRACKS[i].forEach((q,j)=>{ const x=CX+q[0]*R, y=CY+q[1]*R; j?c.lineTo(x,y):c.moveTo(x,y); }); c.stroke(); }
+}
+// Optical split-image stadimeter rangefinder (Barr & Stroud / Zeiss horizon coincidence prism)
+function drawStadim(c,env){
+  const {R,CX,CY,hy,f}=env;
+  const bandH=R*.22, y0=hy-bandH, y1=hy;
+  const e=G.lock;
+  const shiftY = e ? clamp(e.T.Hmax*f/Math.max(120,dist(G.sub.x,G.sub.y,e.x,e.y)), 6, bandH*.88) : bandH*.32;
+  c.save();
+  // Upper coincidence prism band with subtle amber-green glass tint & offset ghost reflection
+  c.beginPath(); c.rect(CX-R*.65, y0, R*1.3, bandH); c.clip();
+  c.globalAlpha=.46;
+  c.drawImage(cv, (CX-R*.65)*DPR, (y0+shiftY)*DPR, R*1.3*DPR, bandH*DPR, CX-R*.65, y0, R*1.3, bandH);
+  c.globalAlpha=1;
+  c.fillStyle='rgba(220,200,130,.08)'; c.fillRect(CX-R*.65, y0, R*1.3, bandH);
+  c.restore();
+  // Crisp prism split-line & vertical stadia vernier scale
+  c.save();
+  c.strokeStyle='rgba(241,215,154,.85)'; c.lineWidth=1.4;
+  c.beginPath(); c.moveTo(CX-R*.65, y1); c.lineTo(CX+R*.65, y1); c.stroke();
+  c.strokeStyle='rgba(241,215,154,.45)'; c.lineWidth=1;
+  c.strokeRect(CX-R*.65, y0, R*1.3, bandH);
+  for(let i=-5;i<=5;i++){
+    const tx=CX+i*R*.1; c.beginPath(); c.moveTo(tx, y1-4); c.lineTo(tx, y1+4); c.stroke();
+  }
+  const fs=Math.max(10,R*.038); c.font=`${fs}px ${MONO}`; c.textAlign='center';
+  const txt = e
+    ? `STADIMETER LOCK · MAST ${Math.round(e.T.Hmax)}m · RANGE ${fmt(Math.round(dist(G.sub.x,G.sub.y,e.x,e.y)/5)*5)} m`
+    : 'STADIMETER ACTIVE · CENTER TARGET MAST ON SPLIT HORIZON (F)';
+  c.fillStyle='rgba(0,0,0,.62)'; c.fillRect(CX-R*.62, y0-fs*1.5, R*1.24, fs*1.35);
+  c.fillStyle='#f1d79a'; c.fillText(txt, CX, y0-fs*.45);
+  c.restore();
 }
 function drawPlane(c,env,p,pr){
   const sc=pr.sc, rel=(p.h-brgTo(env.cam.x,env.cam.y,p.x,p.y))*D2R;
@@ -3102,15 +4108,12 @@ function drawPlane(c,env,p,pr){
   const darkCol=G.night?'#0d1014':rgb(mix([36,40,45],G.pal.skyH,haze));
   const litCol=G.night?'#181e26':rgb(mix([82,88,92],G.pal.skyH,haze));
   c.save(); c.translate(pr.x,pr.y);
-  // tapered wings
   c.fillStyle=darkCol;
   c.beginPath(); c.moveTo(-span/2,0); c.lineTo(0,-Math.max(.8,1.2*sc)); c.lineTo(span/2,0); c.lineTo(0,Math.max(.7,.9*sc)); c.closePath(); c.fill();
-  // fuselage & tail
   c.fillStyle=litCol;
   c.beginPath(); c.ellipse(0,.5*sc,Math.max(1.2,body*.5),Math.max(.8,1.25*sc),0,0,TAU); c.fill();
   c.fillStyle=darkCol;
   c.beginPath(); c.moveTo(0,-Math.max(1,2.2*sc)); c.lineTo(Math.max(.6,.7*sc),.4*sc); c.lineTo(-Math.max(.6,.7*sc),.4*sc); c.closePath(); c.fill();
-  // engine nacelles & subtle prop blur discs
   for(const k of [-.22,.22]){
     c.fillStyle=darkCol; c.beginPath(); c.arc(span*k,.65*sc,Math.max(.9,1.2*sc),0,TAU); c.fill();
     if(span>16){ c.strokeStyle=rgb(mix([200,210,215],G.pal.skyH,haze),.35); c.lineWidth=.8;
@@ -3139,17 +4142,19 @@ function drawReticle(c,env){
   c.beginPath(); c.moveTo(CX,ty+16); c.lineTo(CX-5,ty+24); c.lineTo(CX+5,ty+24); c.closePath(); c.fill();
   const relBow=wrap180(G.sub.h-G.scopeBrg);
   if(Math.abs(relBow)<G.fov/2){ const x=CX+Math.tan(relBow*D2R)*f; c.fillText('BOW',x,ty+38); }
-  c.font=`${fs*1.05}px ${MONO}`;
-  c.fillText(`BRG ${pad3(G.scopeBrg)}°   ${G.zoom?'6×':'1.5×'}`, CX, CY-R*.62);
-  if(D().aim) for(const e of G.ships){
+  c.font=`${fs*1.02}px ${MONO}`;
+  const modeTag = (G.salvo>1?` · ${G.salvo}×FAN`:'') + (G.det==='magnetic'?' · MAG':'');
+  c.fillText(`BRG ${pad3(G.scopeBrg)}°  ${G.zoom?'6×':'1.5×'}${modeTag}`, CX, CY-R*.62);
+  if(D().aim || D().tdc) for(const e of G.ships){
     if(e.sol<1||e.sinking||e.sunk||e.escaped||!isVisible(e)) continue;
     const so=solution(e); if(!so) continue;
     const r=wrap180(so.brg-G.scopeBrg); if(Math.abs(r)>G.fov/2) continue;
     const x=CX+Math.tan(r*D2R)*f, y=hy+eye*f/so.range;
-    c.strokeStyle='rgba(255,170,60,.95)'; c.fillStyle='rgba(255,170,60,.95)'; c.lineWidth=2;
+    c.strokeStyle=so.manual?'rgba(127,210,175,.95)':'rgba(255,170,60,.95)';
+    c.fillStyle=so.manual?'rgba(127,210,175,.95)':'rgba(255,170,60,.95)'; c.lineWidth=2;
     c.beginPath(); c.moveTo(x,y-11); c.lineTo(x+8,y); c.lineTo(x,y+11); c.lineTo(x-8,y); c.closePath(); c.stroke();
     c.beginPath(); c.moveTo(x,y-30); c.lineTo(x,y-14); c.stroke();
-    c.font=`${fs*.9}px ${MONO}`; c.fillText('AIM',x,y-34);
+    c.font=`${fs*.85}px ${MONO}`; c.fillText(so.manual?'TDC':'AIM',x,y-34);
   }
   const e=G.lock;
   if(e){
@@ -3159,7 +4164,7 @@ function drawReticle(c,env){
     const lines=[
       e.idd ? `${e.T.name.toUpperCase()} · ${fmt(e.T.tons)} t` : 'UNIDENTIFIED SHIP · identifying…',
       `${fmt(Math.round(d/10)*10)} m · ${Math.round(e.v*KN)} kn · AoB ${Math.round(Math.abs(aob))}° ${aob>=0?'S':'P'} · ${TORPS[G.ttype].name.toUpperCase()}`,
-      e.idd&&e.T.neutral ? 'NEUTRAL COLOURS · DO NOT FIRE' : e.sol<1 ? `PLOTTING SOLUTION ${Math.round(e.sol*100)}%` : D().aim ? `SOLUTION READY · aim at ◆` : `LEAD ${Math.abs(lead).toFixed(1)}° ${lead>=0?'RIGHT':'LEFT'} of the bow`,
+      e.idd&&e.T.neutral ? 'NEUTRAL COLOURS · HOLD FIRE (WATCH FOR Q-SHIPS)' : e.sol<1 ? `PLOTTING SOLUTION ${Math.round(e.sol*100)}%` : D().tdc ? `MANUAL TDC LEAD ${Math.abs(lead).toFixed(1)}° ${lead>=0?'R':'L'} · aim ◆ TDC` : D().aim ? `SOLUTION READY · aim at ◆` : `LEAD ${Math.abs(lead).toFixed(1)}° ${lead>=0?'RIGHT':'LEFT'} of the bow`,
       `LOOKOUTS: ${e.alert<SUS?'calm':e.alert<HUNT?'uneasy':e.alert<DET?'searching':'they see you!'}`,
     ];
     const bw=Math.min(R*1.25, 460);
@@ -3201,12 +4206,33 @@ function drawCine(dt){
   if(!C.shot && C.t>2.6){ C.shot=true; takePhoto(cc,0,0,cc.width,cc.height,C.e); }
   const vg=c.createRadialGradient(w/2,h/2,h*.3,w/2,h/2,w*.7); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,.55)'); c.fillStyle=vg; c.fillRect(0,0,w,h);
 }
-// a "periscope photograph" for the patrol report
+// Archival 1942 Admiralty war-patrol periscope photograph with stamped metadata & PNG export
 function takePhoto(src,sx,sy,sw,sh,e){
   if(G.photos.length>=4) return;
-  try{ const o=document.createElement('canvas'); o.width=320; o.height=180; const g=o.getContext('2d');
-    const k=Math.max(320/sw,180/sh), w=320/k, h=180/k; g.drawImage(src,sx+(sw-w)/2,sy+(sh-h)/2,w,h,0,0,320,180);
-    G.photos.push({src:o.toDataURL('image/jpeg',.72), cap:`${e.T.name} · ${hhmm(G.tod)}`}); }catch(err){}
+  try{
+    const o=document.createElement('canvas'); o.width=480; o.height=270; const g=o.getContext('2d');
+    const k=Math.max(480/sw,270/sh), w=480/k, h=270/k;
+    g.filter='sepia(0.68) contrast(1.18) brightness(0.94)';
+    g.drawImage(src,sx+(sw-w)/2,sy+(sh-h)/2,w,h,0,0,480,270);
+    g.filter='none';
+    // Dark archival vignette & photographic border
+    const vg=g.createRadialGradient(240,135,70,240,135,270);
+    vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(12,8,4,.62)');
+    g.fillStyle=vg; g.fillRect(0,0,480,270);
+    g.strokeStyle='rgba(241,215,154,.45)'; g.lineWidth=2; g.strokeRect(6,6,468,258);
+    // 1942 Admiralty Reconnaissance Stamp
+    const rng=Math.round(dist(G.sub.x,G.sub.y,e.x,e.y));
+    const brg=pad3(brgTo(G.sub.x,G.sub.y,e.x,e.y));
+    g.fillStyle='rgba(10,12,10,.68)'; g.fillRect(8,8,464,22); g.fillRect(8,240,464,22);
+    g.fillStyle='#f1d79a'; g.font=`600 11px ${MONO}`; g.textAlign='left';
+    g.fillText(`ADMIRALTY WAR PATROL · NORTH ATLANTIC 1942`, 14, 23);
+    g.textAlign='right'; g.fillText(`${hhmm(G.tod)}Z · BRG ${brg}° · RNG ${fmt(rng)}m`, 466, 23);
+    g.textAlign='left'; g.fillStyle='#e9e2cf';
+    g.fillText(`TARGET: ${e.T.name.toUpperCase()} (${fmt(e.T.tons)} T)`, 14, 255);
+    g.textAlign='right'; g.fillStyle='#9fd3b6';
+    g.fillText(`MISSION ${G.level} · ${(G.mis.name||'PATROL').toUpperCase()}`, 466, 255);
+    G.photos.push({src:o.toDataURL('image/png'), cap:`${e.T.name} · ${fmt(e.T.tons)} t · ${hhmm(G.tod)}`, fname:`periscope-1942-${e.T.key}-${G.level}.png`});
+  }catch(err){}
 }
 function snapCheck(){
   const S_=G.snap; if(!S_||G.rt<S_.at) return; G.snap=null;
@@ -3227,6 +4253,24 @@ function drawMap(){
   if(G.land){ const L=G.land, tx=L.ny, ty=-L.nx, Z=40000;
     const pts=[[L.px-tx*Z,L.py-ty*Z],[L.px+tx*Z,L.py+ty*Z],[L.px+tx*Z+L.nx*Z,L.py+ty*Z+L.ny*Z],[L.px-tx*Z+L.nx*Z,L.py-ty*Z+L.ny*Z]];
     c.fillStyle='#22301f'; c.beginPath(); pts.forEach((p,i)=>{ const q=P(p[0],p[1]); i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]); }); c.closePath(); c.fill(); }
+  // Coastal harbour searchlight cones on plotting table
+  for(const b of G.batteries){
+    const [bx,by]=P(b.x,b.y), a=b.brg*D2R, len=2600*k;
+    c.fillStyle='rgba(255,220,130,.12)';
+    c.beginPath(); c.moveTo(bx,by); c.arc(bx,by,len,a-Math.PI/2-.18,a-Math.PI/2+.18); c.closePath(); c.fill();
+    c.fillStyle='#f0b858'; c.fillRect(bx-2,by-2,4,4);
+  }
+  // Oil slicks from sunk vessels
+  for(const sl of G.slicks){
+    const [x,y]=P(sl.x,sl.y); c.fillStyle='rgba(60,90,95,.28)';
+    c.beginPath(); c.arc(x,y,Math.max(3,sl.r*k),0,TAU); c.fill();
+  }
+  // Arctic icebergs
+  for(const b of G.bergs){
+    const [x,y]=P(b.x,b.y), rr=Math.max(2.6, b.r*k);
+    c.fillStyle='rgba(180,225,240,.65)'; c.strokeStyle='rgba(220,245,255,.9)'; c.lineWidth=.8;
+    c.beginPath(); c.moveTo(x,y-rr); c.lineTo(x+rr*.9,y-rr*.2); c.lineTo(x+rr*.5,y+rr*.9); c.lineTo(x-rr*.8,y+rr*.6); c.lineTo(x-rr*.9,y-rr*.3); c.closePath(); c.fill(); c.stroke();
+  }
   c.strokeStyle='rgba(201,164,92,.14)'; c.lineWidth=1;
   for(let r=1000;r<=range;r+=1000){ c.beginPath(); c.arc(C,C,r*k,0,TAU); c.stroke(); }
   c.beginPath(); c.moveTo(C,0); c.lineTo(C,S); c.moveTo(0,C); c.lineTo(S,C); c.stroke();
@@ -3241,6 +4285,21 @@ function drawMap(){
   c.beginPath(); c.moveTo(C,C); c.arc(C,C,S,(G.scopeBrg-G.fov/2-90)*D2R,(G.scopeBrg+G.fov/2-90)*D2R); c.closePath(); c.fill();
   c.strokeStyle='rgba(233,226,207,.5)'; c.setLineDash([5,4]);
   c.beginPath(); c.moveTo(C,C); c.lineTo(C+Math.sin(pb)*S,C-Math.cos(pb)*S); c.stroke(); c.setLineDash([]);
+  // Acoustic Pillenwerfer decoys
+  for(const dc of G.decoys){
+    const [x,y]=P(dc.x,dc.y), al=clamp(1-dc.life/dc.max,0,1);
+    c.strokeStyle=`rgba(120,225,220,${.85*al})`; c.lineWidth=1.4;
+    c.beginPath(); c.arc(x,y,4+((G.rt*10)%8),0,TAU); c.stroke();
+    c.fillStyle=`rgba(150,240,235,${.9*al})`; c.beginPath(); c.arc(x,y,2.2,0,TAU); c.fill();
+  }
+  // Allied wolfpack radio intel reports
+  for(const it of G.intel){
+    const [x,y]=P(it.x,it.y), al=clamp(1-(G.t-it.t)/it.max,0,1);
+    c.save(); c.setLineDash([3,3]); c.strokeStyle=`rgba(127,210,154,${.8*al})`; c.lineWidth=1.2;
+    c.beginPath(); c.arc(x,y,10,0,TAU); c.stroke(); c.setLineDash([]);
+    c.fillStyle=`rgba(127,210,154,${.85*al})`; c.font=`${Math.max(8,S*.038)}px ${MONO}`; c.textAlign='center';
+    c.fillText('INTEL',x,y-12); c.restore();
+  }
   // mines picked up by the mine-detecting sonar
   for(const m of G.mines){ if(!m.known) continue; const [x,y]=P(m.x,m.y);
     c.strokeStyle=m.gone?'rgba(226,85,63,.4)':'rgba(226,85,63,.85)'; c.beginPath(); c.arc(x,y,2.2,0,TAU); c.stroke(); }
@@ -3302,21 +4361,30 @@ function updHud(){
   ds.textContent = mx<SUS?'UNDETECTED':mx<HUNT?'SUSPICIOUS':mx<DET?'SEARCHING':'DETECTED';
   ds.className = mx<SUS?'':mx<DET?'warn':'danger';
   const n=noiseLevel(), nt=$('noiseTxt');
-  nt.textContent = n<.02?'Silent':n<.2?'Quiet':n<.55?'Audible':'Loud'; nt.className=n<.2?'ok':n<.55?'caution':'bad';
+  nt.textContent = s.bottomed?'Bottomed':n<.02?'Silent':n<.2?'Quiet':n<.55?'Audible':'Loud'; nt.className=n<.2?'ok':n<.55?'caution':'bad';
   const et=$('expTxt');
   if(s.depth<2){ et.textContent='SURFACED'; et.className='bad'; }
-  else if(s.depth>MAX_SCOPE_DEPTH){ et.textContent='Deep · hidden'; et.className='ok'; }
+  else if(s.bottomed){ et.textContent='Seabed · stealth'; et.className='ok'; }
+  else if(s.depth>MAX_SCOPE_DEPTH){ et.textContent=s.depth>G.layer?'Below layer':'Deep · hidden'; et.className='ok'; }
   else if(scopeExposed()){ et.textContent=`UP ${Math.floor(s.upT)}s`; et.className=s.upT<5?'caution':'bad'; }
   else { et.textContent=s.scopeWant?'Raising':'Down'; et.className='ok'; }
   const pt=$('pingTxt'); pt.textContent=pinging?`${pinging} pinging${listening?' · '+listening+' listening':''}`:listening?`${listening} listening`:'Quiet'; pt.className=pinging||listening?'bad':'ok';
   [...tubesEl.children].forEach((el,i)=>{ const t=G.tubes[i]; el.firstChild.style.height=(t.ready?100:t.t*100)+'%'; el.classList.toggle('empty',!t.ready); });
   $('reserveTxt').textContent=G.reserve;
   $('ttypeTxt').textContent=TORPS[G.ttype].name; $('ttypeTxt').className=G.ttype==='electric'?'ok':'';
+  $('salvoTxt').textContent=`${G.salvo}× ${G.det==='magnetic'?'Magnetic':'Contact'}`; $('salvoTxt').className=G.det==='magnetic'?'caution':'';
   $('gunTxt').textContent=`${G.gunAmmo} shells`+(surfaced()?' · manned':'');
   const bt=$('battTxt'); bt.textContent=`${Math.round(s.batt)} · ${Math.round(s.air)}`; bt.className=Math.min(s.batt,s.air)<20?'bad':Math.min(s.batt,s.air)<45?'caution':'';
+  const lt=$('layerTxt');
+  lt.textContent = G.seabed ? `${G.layer}m / Bed ${G.seabed}m` : `${G.layer} m`+(s.depth>G.layer?' · below':'');
+  lt.className = (s.bottomed || s.depth>G.layer)?'ok':'';
   const bad=Object.entries(G.sys).filter(([,v])=>v>0).map(([k,v])=>({flood:'Flooding',motors:'Motors',scope:'Periscope'}[k]+' '+Math.round(v*100)+'%'));
   $('sysRow').hidden=!bad.length; $('sysTxt').textContent=bad.join(' · ');
   $('bTtype').firstChild.textContent=G.ttype==='steam'?'Steam':'Electric';
+  $('bSalvo').firstChild.textContent=`${G.salvo}× Fan`; $('bSalvo').classList.toggle('on',G.salvo>1);
+  $('bDet').firstChild.textContent=G.det==='magnetic'?'Magnetic':'Contact'; $('bDet').classList.toggle('on',G.det==='magnetic');
+  $('bStadim').classList.toggle('on',G.stadim);
+  $('decoyCap').textContent=`${G.decoyAmmo} left`; $('bDecoy').classList.toggle('dim',G.decoyAmmo<=0); $('bDecoy').classList.toggle('on',G.decoys.length>0);
   $('bGun').classList.toggle('dim',!surfaced()); $('bGun').classList.toggle('on',surfaced());
   $('bSurf').firstChild.textContent = s.dTarget<2?'Dive':'Surface'; $('bSurf').classList.toggle('on',s.depth<2);
   $('bSurf').lastElementChild.previousElementSibling.textContent = s.dTarget<2?'leave surface':'recharge';
@@ -3324,18 +4392,28 @@ function updHud(){
   $('bHydro').classList.toggle('on',G.hydro);
   $('bRoom').classList.toggle('on',G.view==='room'); $('bRoom').firstChild.textContent=G.view==='room'?'Periscope':'Ctrl room';
   const st=$('solTxt');
-  if(G.lock){ st.textContent=G.lock.sol>=1?(D().aim?'READY ◆':'READY'):`${Math.round(G.lock.sol*100)}%`; st.className=G.lock.sol>=1?'ok':'caution'; }
+  if(G.lock){ st.textContent=G.lock.sol>=1?(D().tdc?'TDC ◆':D().aim?'READY ◆':'READY'):`${Math.round(G.lock.sol*100)}%`; st.className=G.lock.sol>=1?'ok':'caution'; }
   else { st.textContent='No target'; st.className=''; }
-  $('depthTxt').textContent=(s.depth<2?'Surfaced':`${Math.round(s.depth)} m`)+(Math.abs(s.depth-s.dTarget)>1?(s.dTarget>s.depth?' ↓':' ↑'):'');
+  $('depthTxt').textContent=(s.depth<2?'Surfaced':s.bottomed?`${Math.round(s.depth)} m (bed)`:`${Math.round(s.depth)} m`)+(Math.abs(s.depth-s.dTarget)>1?(s.dTarget>s.depth?' ↓':' ↑'):'');
   $('speedTxt').textContent=`${innerWidth<=760?['Stop','Slow','Half','Full'][s.set]:SPEED_NAMES[s.set]} · ${Math.round(s.spd*KN)} kn`;
   $('hullTxt').textContent=Math.round(s.hull)+'%';
   const hf=$('hullfill'); hf.style.width=s.hull+'%'; hf.style.background=s.hull>60?'var(--safe)':s.hull>30?'var(--warn)':'var(--danger)';
   $('bScope').firstChild.textContent = s.scopeWant?'Lower':'Raise'; $('bScope').classList.toggle('on',s.scope>.6);
-  $('bDive').firstChild.textContent = s.dTarget>30?'Rise':'Go deep'; $('bDive').classList.toggle('on',s.depth>40);
-  $('bDive').lastElementChild.previousElementSibling.textContent = s.dTarget>30?'to 14 m':'70 m';
+  $('bDive').firstChild.textContent = s.dTarget>30?'Rise':G.seabed?'Seabed':'Go deep'; $('bDive').classList.toggle('on',s.depth>G.layer);
+  $('bDive').lastElementChild.previousElementSibling.textContent = s.dTarget>30?'to 14 m':G.seabed?`${G.seabed} m`:'70 m';
   $('bZoom').classList.toggle('on',G.zoom); $('zoomCap').textContent=G.zoom?'6×':'1.5×';
   $('bTime').firstChild.textContent = `Time ${G.ts}×`;
   $('bTime').classList.toggle('on',G.ts>1);
+  // Captain's Manual TDC bar
+  const showTdc = G.state==='play' && (G.tdc.open || (D()&&D().tdc));
+  $('tdcBar').hidden = !showTdc;
+  if(showTdc){
+    $('tdcSpd').textContent=`${G.tdc.spd} kn`;
+    $('tdcAob').textContent=`${Math.abs(G.tdc.aob)}° ${G.tdc.aob>=0?'S':'P'}`;
+    $('tdcSpr').textContent=`${G.spread}°`;
+    const ld=tdcLeadAngle();
+    $('tdcLead').textContent=`${ld>=0?'+':''}${ld.toFixed(1)}°`;
+  }
   const M=G.mis||{};
   $('mission').innerHTML=`<b>${M.type==='training'?'':G.level+'. '}${M.name||''}</b> · ${hhmm(G.tod)} · ${G.wx.name} · <b>${fmt(G.total+(G.stats?G.stats.tons:0))} t</b>`;
 }
@@ -3370,13 +4448,15 @@ const CONTROLS = `
   <div class="cols">
     <div>Turn periscope <kbd>← →</kbd></div><div>Turn faster <kbd>Shift</kbd></div>
     <div>Or drag the view <kbd>mouse / touch</kbd></div><div>Zoom 1.5× / 6× <kbd>Z · wheel</kbd></div>
-    <div>Raise / lower periscope <kbd>Q</kbd></div><div>Fire torpedo <kbd>Space</kbd></div>
+    <div>Stadimeter rangefinder <kbd>F</kbd></div><div>Raise / lower periscope <kbd>Q</kbd></div>
+    <div>Fire torpedo / fan salvo <kbd>Space</kbd></div><div>Salvo 1× / 2× / 3× fan <kbd>E</kbd></div>
+    <div>Contact / Magnetic pistol <kbd>B</kbd></div><div>Steam / electric torpedo <kbd>X</kbd></div>
     <div>Steer the boat <kbd>A D</kbd></div><div>Speed down / up <kbd>S W</kbd></div>
-    <div>Dive deep / rise <kbd>C</kbd></div><div>Time 1× 2× 4× 8× <kbd>T</kbd></div>
+    <div>Dive deep / seabed / rise <kbd>C</kbd></div><div>Eject acoustic decoy <kbd>K</kbd></div>
     <div>Surface / dive <kbd>V</kbd></div><div>Deck gun (surfaced) <kbd>G</kbd></div>
-    <div>Steam / electric torpedo <kbd>X</kbd></div><div>Hydrophone station <kbd>H</kbd></div>
+    <div>Hydrophone station <kbd>H</kbd></div><div>Interactive control room <kbd>R</kbd></div>
+    <div>Manual TDC dials <kbd>N · [ ] − =</kbd></div><div>Time 1× 2× 4× 8× <kbd>T</kbd></div>
     <div>Big plotting table <kbd>M</kbd></div><div>Pause · settings <kbd>P · Esc</kbd></div>
-    <div>Control room view <kbd>R</kbd></div><div></div>
   </div>
   <h3>Game controller</h3>
   <div class="cols">
@@ -3390,13 +4470,12 @@ const CONTROLS = `
 const STEALTH = `
   <ul class="tips">
     <li><b>Periscope up</b> is the biggest risk. Lookouts spot it faster the longer it stays up and the closer they are. Take short looks, ideally at All Stop.</li>
-    <li><b>Speed is noise.</b> Ahead Slow is nearly silent. Full speed can be heard 2 km away.</li>
-    <li><b>Firing</b> makes a loud launch noise, and lookouts can spot the bubble trail and dodge.</li>
-    <li><b>Hide</b> by lowering the periscope, slowing down and diving to 70 m. Escorts lose you and give up.</li>
-    <li><b>Destroyers hunt in pairs.</b> One stops to listen and guides the other onto you. When their screws go quiet, stop your motors too.</li>
-    <li><b>Weather matters.</b> Fog and rain hide you but hide them too. Heavy seas wash over the periscope.</li>
-    <li><b>Electric torpedoes</b> leave almost no wake, so lookouts rarely see them coming. They are slower and run only 3.2 km.</li>
-    <li><b>Battery and air</b> run down underwater, faster at high speed. Surface (V), ideally at night, to recharge them. On the surface you are loud and easy to see.</li>
+    <li><b>Thermal layer &amp; seabed bottoming.</b> Dive below the mission's thermocline (shown in the Boat panel) to cut active ASDIC pings by ~70%. In harbours, settle on the seabed at Stop to become invisible to sonar.</li>
+    <li><b>Acoustic decoys (K).</b> Eject a Pillenwerfer bubble screen while submerged to mask your screws and lure hunting escorts and enemy torpedoes away.</li>
+    <li><b>Fan salvos (E) &amp; magnetic pistols (B).</b> Fire 2× or 3× spreads for moving convoys. Magnetic keel detonators deal +45% damage under large hulls (with slightly higher dud risk in heavy seas).</li>
+    <li><b>Destroyers hunt in pairs</b> and sweep night searchlights. When their screws go quiet, stop your motors too.</li>
+    <li><b>Q-ships &amp; Arctic icebergs.</b> Watch out for disguised Q-ship raiders flying neutral flags — and use Arctic icebergs to break enemy line-of-sight without scraping their keels.</li>
+    <li><b>Battery and air</b> run down underwater, faster at high speed. Surface (V), ideally at night, to recharge them.</li>
     <li><b>Aircraft</b> patrol by day. When the lookout shouts “Aircraft!”, lower the periscope and dive.</li>
   </ul>`;
 function optsHtml(){
@@ -3452,7 +4531,7 @@ const MEDALS=[
   {id:'ghost', name:'Silent Service Medal', desc:'Complete three missions without ever being detected.', test:()=>G.career.ghosts>=3},
   {id:'ace',   name:'Ace of the Atlantic', desc:'Reach 100,000 tons in one career.', test:()=>G.total>=100000},
 ];
-const MPOS=[[205,118],[160,96],[232,150],[279,160],[150,140],[208,62],[118,112],[178,172],[240,88]];
+const MPOS=[[205,118],[160,96],[232,150],[279,160],[150,140],[208,62],[118,112],[178,172],[240,88],[265,28]];
 function posFor(n){ if(n<=MPOS.length) return MPOS[n-1]; const r=Math.abs(Math.sin(n*12.9898)*43758.5453); const a=r%1, b=(r*7.13)%1; return [95+a*160, 70+b*110]; }
 function mapSvg(){
   const log=G.career.log, cur=(G.state==='brief')?posFor(G.level):null;
@@ -3519,7 +4598,7 @@ function titleScreen(){
     <h3>How to attack</h3>
     <ul class="tips">
       <li>Marks around the periscope rim and orange lines on the plotting table point to ships you can <b>hear</b>. Turn toward them.</li>
-      <li>Keep a ship in view. The crew plots a firing solution and shows <b>◆ AIM</b> ahead of it. Put the crosshair on ◆ AIM and fire.</li>
+      <li>Keep a ship in view. The crew plots a firing solution and shows <b>◆ AIM</b> ahead of it (or dial the manual TDC in Captain mode). Put the crosshair on ◆ and fire.</li>
       <li>New to submarines? Start with <b>Training</b>: a five-minute guided attack.</li>
       <li>Between missions, spend command points on refits, earn medals and climb the ranks from Lieutenant to Commodore.</li>
     </ul>
@@ -3530,16 +4609,16 @@ function titleScreen(){
 }
 const BRIEF = {
   convoy: b=>`Intelligence reports a German force bearing about <b class="num">${b}°</b>, roughly 3.5 km out, steaming across your position. Sink the targets before they pass.`,
-  battleship: b=>`A German battleship is breaking out into the Atlantic, bearing about <b class="num">${b}°</b>. She takes five torpedo hits to sink, and her destroyer screen is the best in the fleet. She won't slow down for you.`,
-  harbor: b=>`Enemy ships lie at anchor in a bay bearing about <b class="num">${b}°</b>, 3.5 km away. A minefield guards the approach. Your sonar marks mines on the plotting table within 450 m. The mines are moored shallow, so at 70 m you pass under most of them. Patrol boats circle the anchorage.`,
-  duel: b=>`A U-boat is hunting in your patrol area, bearing about <b class="num">${b}°</b>. She is as quiet as you are: listen for her with the hydrophones (H). At night she surfaces to charge her batteries, which is your best chance to see her. If she hears you, she will fire torpedoes at you. Turn hard or dive below 30 m to dodge them.`,
-  rescue: b=>`An RAF bomber crew is adrift in a life raft bearing about <b class="num">${b}°</b>, 2.5 km away (green mark on the rim and plot). German patrol boats are searching for them and closing in. Get within 60 m of the raft at periscope depth, slow to Stop or Slow, and hold for 10 seconds while the crew pulls them aboard. If the Germans reach the raft first, the airmen are captured.`,
+  battleship: b=>`A German battleship is breaking out into the Atlantic, bearing about <b class="num">${b}°</b>. She takes five torpedo hits to sink (fewer with magnetic keel detonators), and her destroyer screen is the best in the fleet.`,
+  harbor: b=>`Enemy ships lie at anchor in a bay bearing about <b class="num">${b}°</b>, 3.5 km away. A minefield and coastal searchlight batteries guard the approach. Dive to the harbour seabed (${G.seabed||58} m) and stop engines to vanish from active sonar.`,
+  duel: b=>`A U-boat is hunting in your patrol area, bearing about <b class="num">${b}°</b>. She is as quiet as you are: listen for her with the binaural hydrophones (H). At night she surfaces to charge her batteries. Drop an acoustic decoy (K) or dive below 30 m if she fires.`,
+  rescue: b=>`An RAF bomber crew is adrift in a life raft bearing about <b class="num">${b}°</b>, 2.5 km away (green mark on the rim and plot). German patrol boats are searching for them and closing in. Hold within 60 m at periscope depth and Slow/Stop for 10 seconds to pull them aboard.`,
 };
 const WX_TEXT = {
-  clear:n=>n?'A dark, clear night. Their lookouts will not see your periscope beyond about 900 m, but you will struggle to see them past 3 km. Escorts fire star shells when hunting.':'Clear daylight. Lookouts can spot a raised periscope out to about 2 km. Keep your looks short.',
+  clear:n=>n?'A dark, clear night. Their lookouts will not see your periscope beyond about 900 m, but escorts sweep searchlights and fire parachute star shells when hunting.':'Clear daylight. Lookouts can spot a raised periscope out to about 2 km. Keep your looks short.',
   fog:()=>'Thick fog. Lookouts will barely see you, but you will only see ships that are close. Listen for them.',
   rain:()=>'Steady rain. Visibility is poor both ways, and the hiss on the water masks your engines a little.',
-  rough:()=>'Heavy seas. Waves will wash over the periscope, and the noise of the sea hides you. Firing solutions still work.',
+  rough:()=>'Heavy seas. Waves will wash over the periscope, and the noise of the sea hides you. Magnetic detonators have a higher dud risk in rough swells.',
 };
 function brief(){
   setupMission(G.level);
@@ -3548,18 +4627,20 @@ function brief(){
   const names = a => { if(!a.length) return 'none'; const m={}; a.forEach(t=>m[TYPES[t].name]=(m[TYPES[t].name]||0)+1); return Object.entries(m).map(([n,c])=>c>1?`${c} × ${n}`:n).join(', '); };
   const tgt = G.raft ? G.raft : G.land ? {x:G.land.px,y:G.land.py} : G.group;
   const b=pad3(brgTo(s.x,s.y,tgt.x,tgt.y)+rnd(-6,6));
-  const typeName={convoy:'Convoy attack',battleship:'Capital ship',harbor:'Harbour raid',rescue:'Rescue',duel:'Submarine duel'}[M.type];
+  const typeName={convoy:M.arctic?'Arctic Convoy':'Convoy attack',battleship:'Capital ship',harbor:'Harbour raid',rescue:'Rescue',duel:'Submarine duel'}[M.type];
   showOverlay(`
     <div class="eyebrow">Mission ${G.level} · ${typeName} · ${G.night?'Night':'Day'} · ${G.wx.name}</div>
     <h2>${M.name}</h2>
     ${mapSvg()}
     <p>${BRIEF[M.type](b)}</p>
-    ${M.neutrals?'<p><b>Neutral shipping in the area.</b> Identify every ship before you fire: the readout shows NEUTRAL COLOURS once the crew has had a good look. Sinking a neutral costs command points.</p>':''}
+    ${M.arctic?'<p><b>Arctic icebergs in the patrol zone.</b> Icebergs block enemy lookouts and gunfire — use them as cover, but keep clear of their submerged keels.</p>':''}
+    ${M.neutrals?'<p><b>Neutral shipping in the area.</b> Identify every ship before you fire. Beware of disguised German Q-ship raiders flying neutral flags if you surface close aboard.</p>':''}
     ${!G.night&&!G.wx.fog&&G.level>1?'<p>Enemy aircraft patrol by day. Listen for the lookout.</p>':''}
     <div class="tally">
       ${M.type==='rescue'?'<span>Objective</span><span class="t">Rescue 4 airmen</span>':`<span>Targets</span><span class="t">${names(M.targets)}</span>`}
       <span>Escorts</span><span class="t">${names(M.escorts)}</span>
-      <span>Torpedoes</span><span class="t">${G.tubes.filter(t=>t.ready).length} loaded + ${G.reserve} reserve</span>
+      <span>Torpedoes &amp; decoys</span><span class="t">${G.tubes.filter(t=>t.ready).length} loaded + ${G.reserve} res · ${G.decoyAmmo} decoys</span>
+      <span>Thermal layer</span><span class="t">${G.layer} m${G.seabed?` · Seabed ${G.seabed} m`:''}</span>
       <span>Hull</span><span class="t">${Math.round(s.hull)}%</span>
       <span>Difficulty</span><span class="t">${D().name}</span>
     </div>
@@ -3633,7 +4714,7 @@ function debrief(){
 }
 function reportHtml(){
   return `<details class="report" open><summary>Captain's patrol report</summary>
-    ${G.photos.length?`<div class="photos">${G.photos.map(p=>`<figure class="photo"><img src="${p.src}" alt="Periscope photograph: ${p.cap}"><figcaption>${p.cap}</figcaption></figure>`).join('')}</div>`:''}
+    ${G.photos.length?`<div class="photos">${G.photos.map(p=>`<figure class="photo"><img src="${p.src}" alt="Periscope photograph: ${p.cap}"><figcaption><span>${p.cap}</span><a class="photo-dl" href="${p.src}" download="${p.fname||'periscope-1942.png'}">Save PNG</a></figcaption></figure>`).join('')}</div>`:''}
     <div class="plog">${G.events.map(e=>`<span>${hhmm(e.tod)}</span><span>${e.text}</span>`).join('')}</div></details>`;
 }
 function crewHtml(){
@@ -3685,6 +4766,15 @@ addEventListener('keydown',e=>{
     case 'Space': if(playing){ fire(); e.preventDefault(); } break;
     case 'KeyQ': toggleScope(); break;
     case 'KeyZ': toggleZoom(); break;
+    case 'KeyF': toggleStadim(); break;
+    case 'KeyE': toggleSalvo(); break;
+    case 'KeyB': toggleDet(); break;
+    case 'KeyK': dropDecoy(); break;
+    case 'KeyN': if(playing) toggleTdc(); break;
+    case 'BracketLeft': if(playing) adjTdc('aob',-10); break;
+    case 'BracketRight': if(playing) adjTdc('aob',10); break;
+    case 'Minus': if(playing) adjTdc('spd',-2); break;
+    case 'Equal': if(playing) adjTdc('spd',2); break;
     case 'KeyW': case 'ArrowUp': setSpeed(1); e.preventDefault(); break;
     case 'KeyS': case 'ArrowDown': setSpeed(-1); e.preventDefault(); break;
     case 'KeyC': toggleDive(); break;
@@ -3712,8 +4802,9 @@ document.querySelectorAll('[data-hold]').forEach(b=>{
   b.addEventListener('pointerdown',on); b.addEventListener('pointerup',off); b.addEventListener('pointercancel',off); b.addEventListener('lostpointercapture',off);
 });
 function toggleRoom(){ if(G.state!=='play') return; G.view=G.view==='room'?'scope':'room'; S.click(); }
-const ACTS={room:toggleRoom,fire,gun:fireGun,ttype:toggleTorp,surface:toggleSurface,hydro:toggleHydro,scope:toggleScope,zoom:toggleZoom,slower:()=>setSpeed(-1),faster:()=>setSpeed(1),dive:toggleDive,time:toggleTime};
+const ACTS={room:toggleRoom,fire,gun:fireGun,ttype:toggleTorp,salvo:toggleSalvo,det:toggleDet,stadim:toggleStadim,decoy:dropDecoy,surface:toggleSurface,hydro:toggleHydro,scope:toggleScope,zoom:toggleZoom,slower:()=>setSpeed(-1),faster:()=>setSpeed(1),dive:toggleDive,time:toggleTime};
 document.querySelectorAll('[data-act]').forEach(b=>b.addEventListener('click',()=>{ auInit(); ACTS[b.dataset.act](); b.blur(); }));
+document.querySelectorAll('[data-tdc]').forEach(b=>b.addEventListener('click',()=>{ auInit(); const [f,v]=b.dataset.tdc.split(':'); adjTdc(f,+v); b.blur(); }));
 function toggleMap(){ G.mapBig=!G.mapBig; $('mapWrap').classList.toggle('big',G.mapBig); }
 $('mapWrap').addEventListener('click',toggleMap);
 $('bHelp').addEventListener('click',()=>{ if(G.state==='play') pause(); else if(G.state==='paused') GO.resume(); });
@@ -3721,7 +4812,15 @@ $('bSound').addEventListener('click',()=>{ AU.on=!AU.on; auInit(); if(AU.master)
 if(VO.ok && speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged',()=>{ VO.cache=null; crewVoices(); if(G.state==='title') titleScreen(); });
 
 let drag=null;
-cv.addEventListener('pointerdown',e=>{ drag={x:e.clientX,type:e.pointerType}; try{cv.setPointerCapture(e.pointerId);}catch(_){} });
+cv.addEventListener('pointerdown',e=>{
+  auInit();
+  if(G.view==='room' && G.state==='play'){
+    const r=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+    const hit=G.roomHot.find(h=>x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h);
+    if(hit){ hit.fn(); return; }
+  }
+  drag={x:e.clientX,type:e.pointerType}; try{cv.setPointerCapture(e.pointerId);}catch(_){}
+});
 cv.addEventListener('pointermove',e=>{
   if(!drag) return;
   const dx=e.clientX-drag.x; drag.x=e.clientX;
@@ -3766,6 +4865,7 @@ function frame(now){
   let dt=Math.min(.05,(now-G.last)/1000); G.last=now;
   G.rt+=dt;
   G.fov = lerp(G.fov, G.zoom?9:36, Math.min(1,dt*10));
+  if(G.focusBlur>.005) G.focusBlur*=Math.pow(.008,dt); else G.focusBlur=0;
   pollPad(dt);
   if(G.state==='play'||G.state==='sinking'){
     const rate=(inp.fast?75:28)*(G.zoom?.3:1);
@@ -3791,7 +4891,7 @@ function frame(now){
 }
 
 // boot: a quiet scene behind the title card
-G.sub={x:0,y:0,h:0,spd:0,set:0,depth:SCOPE_DEPTH,dTarget:SCOPE_DEPTH,scopeWant:true,scope:1,upT:0,hull:100};
+G.sub={x:0,y:0,h:0,spd:0,set:0,depth:SCOPE_DEPTH,dTarget:SCOPE_DEPTH,scopeWant:true,scope:1,upT:0,hull:100,batt:100,air:100,bottomed:false};
 resupply(); setupMission(1); G.sub.set=0; G.sub.spd=0;
 $('ver').textContent=VERSION;
 resize(); titleScreen();
