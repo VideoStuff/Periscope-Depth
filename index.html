@@ -344,7 +344,7 @@ const fmt = n => Math.round(n).toLocaleString('en-US');
 const pad3 = n => String(Math.round(wrap360(n))%360).padStart(3,'0');
 function gauss(){ return (Math.random()+Math.random()+Math.random()-1.5)/0.5; }
 const MONO = "'Share Tech Mono', ui-monospace, Menlo, monospace";
-const VERSION = 'v2.6';
+const VERSION = 'v2.7';
 
 /* ================= constants ================= */
 const SCOPE_DEPTH = 14, DEEP = 70, MAX_SCOPE_DEPTH = 17, MAX_FIRE_DEPTH = 22;
@@ -1479,10 +1479,11 @@ function column(x,y,size,ship){
 }
 function splashSmall(x,y){ for(let i=0;i<6;i++) P({k:'water',x:x+gauss(),y:y+gauss(),vz:rnd(4,8),r:rnd(.6,1.2),gr:.8,max:rnd(1,1.6),a:.5,g:true}); }
 function explosion(x,y,e){
-  column(x,y,clamp(e.T.L/120,.9,1.8),true);
-  P({k:'flash',x,y,z:6,r:e.T.B*1.2,gr:30,max:.28,a:1});
-  for(let i=0;i<12;i++) P({k:'fire',x:x+gauss()*4,y:y+gauss()*4,z:rnd(2,e.T.fb+6),vx:gauss()*3,vy:gauss()*3,vz:rnd(6,18),r:rnd(4,8),gr:7,max:rnd(.6,1.2),a:.95});
-  for(let i=0;i<10;i++) P({k:'smoke',x:x+gauss()*5,y:y+gauss()*5,z:rnd(4,14),vx:G.wind.x*.5,vy:G.wind.y*.5,vz:rnd(4,9),r:rnd(5,9),gr:5,max:rnd(8,12),a:.8});
+  column(x,y,clamp(e.T.L/120,.95,1.9),true);
+  P({k:'flash',x,y,z:6,r:e.T.B*1.35,gr:34,max:.32,a:1});
+  P({k:'ring',x,y,z:0,r:e.T.B*.6,gr:75,max:1.15,a:.75});
+  for(let i=0;i<16;i++) P({k:'fire',x:x+gauss()*4.5,y:y+gauss()*4.5,z:rnd(2,e.T.fb+7),vx:gauss()*3.5,vy:gauss()*3.5,vz:rnd(6,20),r:rnd(4,8.5),gr:7.5,max:rnd(.65,1.3),a:.95});
+  for(let i=0;i<14;i++) P({k:'smoke',x:x+gauss()*5.5,y:y+gauss()*5.5,z:rnd(4,16),vx:G.wind.x*.55,vy:G.wind.y*.55,vz:rnd(4.5,10),r:rnd(5.5,9.5),gr:5.5,max:rnd(9,14),a:.85});
 }
 function burnFx(e){
   const off=rnd(-.35,.35)*e.T.L, x=e.x+Math.sin(e.h*D2R)*off, y=e.y+Math.cos(e.h*D2R)*off;
@@ -1570,77 +1571,123 @@ function resize(){
 new ResizeObserver(resize).observe($('stage'));
 new ResizeObserver(resize).observe($('mapWrap'));
 
-// high-detail organic particle & optical sprites, generated once
+// high-detail organic particle, foam, smoke & weathered steel textures (generated once)
 function sprite(draw, sz=128){ const c=document.createElement('canvas'); c.width=c.height=sz; draw(c.getContext('2d'),sz); return c; }
 const SPR = {
   puff: sprite((g,S)=>{
     const h=S/2;
-    for(let i=0;i<14;i++){
-      const a=i*2.39996, rad=h*(.08+.36*Math.sqrt((i+1)/14));
-      const x=h+Math.cos(a)*rad, y=h+Math.sin(a)*rad, rr=h*(.26+.28*((i*7)%5)/4);
-      const r=g.createRadialGradient(x,y,0,x,y,rr);
-      r.addColorStop(0,'rgba(248,252,252,.32)'); r.addColorStop(.5,'rgba(235,244,244,.14)'); r.addColorStop(1,'rgba(220,235,235,0)');
+    for(let i=0;i<18;i++){
+      const a=i*2.39996, rad=h*(.06+.40*Math.sqrt((i+1)/18));
+      const x=h+Math.cos(a)*rad, y=h+Math.sin(a)*rad, rr=h*(.22+.26*((i*7)%5)/4);
+      const r=g.createRadialGradient(x,y-rr*.15,0,x,y,rr);
+      r.addColorStop(0,'rgba(252,255,255,.34)'); r.addColorStop(.5,'rgba(230,242,244,.14)'); r.addColorStop(1,'rgba(210,228,232,0)');
       g.fillStyle=r; g.fillRect(0,0,S,S);
     }
-    const r0=g.createRadialGradient(h,h,0,h,h,h*.75);
-    r0.addColorStop(0,'rgba(255,255,255,.55)'); r0.addColorStop(.6,'rgba(240,248,248,.18)'); r0.addColorStop(1,'rgba(240,248,248,0)');
+    const r0=g.createRadialGradient(h,h*.9,0,h,h,h*.76);
+    r0.addColorStop(0,'rgba(255,255,255,.52)'); r0.addColorStop(.55,'rgba(236,246,248,.18)'); r0.addColorStop(1,'rgba(225,240,244,0)');
     g.fillStyle=r0; g.fillRect(0,0,S,S);
   }),
   foam: sprite((g,S)=>{
     const h=S/2;
-    for(let i=0;i<26;i++){
-      const a=i*2.39996, rad=h*(.06+.68*Math.sqrt(i/26));
-      const x=h+Math.cos(a)*rad, y=h+Math.sin(a)*rad*.55, rr=h*(.09+.16*((i*11)%7)/6);
+    for(let i=0;i<36;i++){
+      const a=i*2.39996, rad=h*(.05+.72*Math.sqrt(i/36));
+      const x=h+Math.cos(a)*rad, y=h+Math.sin(a)*rad*.5, rr=h*(.07+.14*((i*11)%7)/6);
       const r=g.createRadialGradient(x,y,0,x,y,rr);
-      r.addColorStop(0,'rgba(245,252,252,.42)'); r.addColorStop(.55,'rgba(215,234,236,.16)'); r.addColorStop(1,'rgba(200,224,228,0)');
+      r.addColorStop(0,'rgba(248,254,255,.46)'); r.addColorStop(.5,'rgba(210,232,238,.18)'); r.addColorStop(1,'rgba(190,220,228,0)');
       g.fillStyle=r; g.fillRect(0,0,S,S);
     }
   }),
   smoke: [0,1,2].map(v=>sprite((g,S)=>{
+    // Volumetric self-shadowed billowing smoke: sunlit warm-grey crown, dark oily carbonaceous belly
     const h=S/2;
-    for(let i=0;i<16;i++){
-      const s=v*31+i*17;
-      const a=s*2.399, rad=h*(.08+.48*((s*13)%19)/19);
-      const x=h+Math.cos(a)*rad, y=h+Math.sin(a)*rad, rr=h*(.22+.24*((s*7)%11)/11);
-      const lit=y<h?62:34;
+    for(let i=0;i<22;i++){
+      const s=v*37+i*19;
+      const a=s*2.39996, rad=h*(.06+.50*((s*13)%19)/19);
+      const x=h+Math.cos(a)*rad, y=h+Math.sin(a)*rad, rr=h*(.18+.22*((s*7)%11)/11);
+      const topness=clamp((h-y)/h*.5+.5,0,1);
+      const base=Math.round(lerp(22,76,topness));
+      const r=g.createRadialGradient(x-rr*.1,y-rr*.22,0,x,y,rr);
+      r.addColorStop(0,`rgba(${base+10},${base+8},${base+6},.42)`);
+      r.addColorStop(.52,`rgba(${base},${base-2},${base-3},.20)`);
+      r.addColorStop(1,`rgba(${base},${base},${base},0)`);
+      g.fillStyle=r; g.fillRect(0,0,S,S);
+    }
+  })),
+  fsmoke: [0,1,2].map(v=>sprite((g,S)=>{
+    // Softer, wind-sheared coal/oil funnel smoke with lighter atmospheric grey edges
+    const h=S/2;
+    for(let i=0;i<20;i++){
+      const s=v*43+i*23;
+      const a=s*2.39996, rad=h*(.08+.52*((s*11)%17)/17);
+      const x=h+Math.cos(a)*rad*1.12, y=h+Math.sin(a)*rad*.82, rr=h*(.19+.22*((s*5)%9)/8);
+      const topness=clamp((h-y)/h*.5+.5,0,1);
+      const base=Math.round(lerp(42,118,topness));
       const r=g.createRadialGradient(x,y-rr*.15,0,x,y,rr);
-      r.addColorStop(0,`rgba(${lit+8},${lit+6},${lit+4},.42)`);
-      r.addColorStop(.55,`rgba(${lit},${lit-2},${lit-3},.18)`);
-      r.addColorStop(1,`rgba(${lit},${lit},${lit},0)`);
+      r.addColorStop(0,`rgba(${base+8},${base+10},${base+12},.30)`);
+      r.addColorStop(.58,`rgba(${base},${base+2},${base+4},.13)`);
+      r.addColorStop(1,`rgba(${base},${base},${base},0)`);
       g.fillStyle=r; g.fillRect(0,0,S,S);
     }
   })),
   fire: sprite((g,S)=>{
     const h=S/2;
-    for(let i=0;i<12;i++){
-      const a=i*2.399, rad=h*(.04+.32*Math.sqrt(i/12));
-      const x=h+Math.cos(a)*rad, y=h+Math.sin(a)*rad, rr=h*(.28+.24*((i*5)%4)/3);
+    for(let i=0;i<16;i++){
+      const a=i*2.399, rad=h*(.03+.34*Math.sqrt(i/16));
+      const x=h+Math.cos(a)*rad, y=h+Math.sin(a)*rad, rr=h*(.24+.22*((i*5)%4)/3);
       const r=g.createRadialGradient(x,y,0,x,y,rr);
-      r.addColorStop(0,'rgba(255,250,220,.55)'); r.addColorStop(.32,'rgba(255,165,45,.4)'); r.addColorStop(.72,'rgba(195,55,12,.16)'); r.addColorStop(1,'rgba(90,18,5,0)');
+      r.addColorStop(0,'rgba(255,252,232,.62)'); r.addColorStop(.30,'rgba(255,172,48,.44)'); r.addColorStop(.68,'rgba(195,52,10,.18)'); r.addColorStop(1,'rgba(85,15,4,0)');
       g.fillStyle=r; g.fillRect(0,0,S,S);
     }
     const r0=g.createRadialGradient(h,h,0,h,h,h*.65);
-    r0.addColorStop(0,'rgba(255,255,240,.9)'); r0.addColorStop(.25,'rgba(255,195,80,.6)'); r0.addColorStop(.7,'rgba(210,60,15,.15)'); r0.addColorStop(1,'rgba(120,25,8,0)');
+    r0.addColorStop(0,'rgba(255,255,245,.95)'); r0.addColorStop(.22,'rgba(255,205,95,.65)'); r0.addColorStop(.65,'rgba(215,62,14,.18)'); r0.addColorStop(1,'rgba(120,25,8,0)');
     g.fillStyle=r0; g.fillRect(0,0,S,S);
   }),
 };
 
-// subtle 1942 coated optical glass grain & micro-dust texture (cached once)
+// Procedural weathered painted-steel plate texture for photorealistic naval hulls & bulkheads
+const STEEL_TEX = (function(){
+  const c=document.createElement('canvas'); c.width=c.height=256;
+  const g=c.getContext('2d'), im=g.createImageData(256,256), d=im.data;
+  for(let y=0;y<256;y++){
+    for(let x=0;x<256;x++){
+      const idx=(y*256+x)*4;
+      // fine painted steel grain + vertical salt/rain streaking
+      const grain=(Math.random()-.5)*26;
+      const streak=Math.sin(x*.43+Math.sin(x*.11)*2)*10 + Math.sin(x*1.3)*5;
+      const plate=((y%32===0||x%64===0)?-24:((y%32===1||x%64===1)?14:0));
+      const v=clamp(128+grain+streak*.5+plate,60,205)|0;
+      d[idx]=v; d[idx+1]=v; d[idx+2]=clamp(v+2,60,210)|0; d[idx+3]=255;
+    }
+  }
+  g.putImageData(im,0,0);
+  // subtle vertical rust/oil weathering washes
+  for(let i=0;i<22;i++){
+    const x=Math.random()*256, y=Math.random()*200, h=20+Math.random()*60;
+    const gr=g.createLinearGradient(x,y,x,y+h);
+    gr.addColorStop(0,'rgba(88,52,32,.18)'); gr.addColorStop(1,'rgba(88,52,32,0)');
+    g.fillStyle=gr; g.fillRect(x,y,1.5+Math.random()*2.5,h);
+  }
+  return c;
+})();
+
+// Reusable offscreen buffer for real wave-displaced ship water reflections
+const SHIP_BUF = (function(){ const c=document.createElement('canvas'); c.width=512; c.height=256; return {c, g:c.getContext('2d')}; })();
+
+// Subtle 1942 coated optical glass grain & micro-dust texture (cached once)
 const OPT_GRAIN = (function(){
   const c=document.createElement('canvas'); c.width=c.height=256;
   const g=c.getContext('2d'), im=g.createImageData(256,256), d=im.data;
   for(let i=0;i<d.length;i+=4){
     const n=(Math.random()*255)|0;
-    d[i]=d[i+1]=d[i+2]=n; d[i+3]=14;
+    d[i]=d[i+1]=d[i+2]=n; d[i+3]=16;
   }
   g.putImageData(im,0,0);
-  // a few faint dust specks on the reticle glass
-  g.fillStyle='rgba(0,0,0,0.18)';
-  for(let i=0;i<18;i++){ g.beginPath(); g.arc(Math.random()*256,Math.random()*256,Math.random()*1.1+.3,0,TAU); g.fill(); }
+  g.fillStyle='rgba(0,0,0,0.22)';
+  for(let i=0;i<16;i++){ g.beginPath(); g.arc(Math.random()*256,Math.random()*256,Math.random()*1.0+.25,0,TAU); g.fill(); }
   return c;
 })();
 
-/* ================= WebGL photorealistic ocean, sky & underwater renderer ================= */
+/* ================= WebGL photorealistic North Atlantic ocean, volumetric sky & underwater renderer ================= */
 const GL = (function(){
   const cv=document.createElement('canvas');
   const gl=cv.getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:true});
@@ -1660,10 +1707,16 @@ const GL = (function(){
       float a=hash(i), b=hash(i+vec2(1.0,0.0)), c=hash(i+vec2(0.0,1.0)), d=hash(i+vec2(1.0,1.0));
       return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);
     }
-    float fbm(vec2 p){
+    float fbm4(vec2 p){
       float v=0.0, a=0.5;
       mat2 rot=mat2(0.8,0.6,-0.6,0.8);
-      for(int i=0;i<4;i++){ v+=a*noise(p); p=rot*p*2.03+vec2(17.1,31.7); a*=0.5; }
+      for(int i=0;i<4;i++){ v+=a*noise(p); p=rot*p*2.04+vec2(17.1,31.7); a*=0.5; }
+      return v;
+    }
+    float fbm6(vec2 p){
+      float v=0.0, a=0.52;
+      mat2 rot=mat2(0.8,0.6,-0.6,0.8);
+      for(int i=0;i<6;i++){ v+=a*noise(p); p=rot*p*2.05+vec2(13.7,29.3); a*=0.49; }
       return v;
     }
   `;
@@ -1677,96 +1730,129 @@ const GL = (function(){
     uniform vec4 u_env2;      // swell, flare, windX, windY
     uniform vec3 u_skyT, u_skyH, u_seaH, u_seaN, u_fogC;
 
-    // Multi-octave North Atlantic Gerstner/swell wave height
-    float seaHeight(vec2 p, float t, float sw, float dFade){
-      float h = 0.0;
-      // primary North Atlantic rolling swells
-      h += sin(dot(p, vec2(0.042, 0.024)) + t*0.85) * 0.52;
-      h += sin(dot(p, vec2(-0.028, 0.056)) + t*1.12 + 1.3) * 0.34;
-      h += sin(dot(p, vec2(0.085, -0.048)) - t*1.45 + 2.7) * 0.21;
-      h += sin(dot(p, vec2(-0.125, -0.072)) + t*1.85 + 0.9) * 0.13;
-      // medium wind chop
-      float chop = (noise(p*0.09 + vec2(t*0.55, -t*0.35)) - 0.5) * 0.42;
-      chop += (noise(p*0.24 + vec2(-t*0.9, t*0.7)) - 0.5) * 0.22 * dFade;
-      // fine capillary ripples close to camera
-      float fine = (noise(p*0.65 + vec2(t*1.6, t*1.1)) - 0.5) * 0.09 * dFade * dFade;
-      return (h * 0.65 + chop + fine) * sw;
+    // Sharp-crested trochoidal wave octave helper
+    float waveOct(vec2 p, vec2 dir, float freq, float speed, float t){
+      float ph = dot(p, dir) * freq + t * speed;
+      float s = sin(ph);
+      // sharpen crests and broaden troughs like real gravity ocean waves
+      return pow(0.5 + 0.5 * s, 1.85) * 2.0 - 1.0;
     }
 
-    vec3 renderSky(vec3 rd, vec3 sunDir, vec3 moonDir, float el, float az, float L, float dusk, float fog, float rain, float swell, float flare, float t){
-      float hT = clamp(pow(max(el, 0.0) * 1.9, 0.72), 0.0, 1.0);
+    // Coarse North Atlantic swell height for 3D parallax ray refinement
+    float seaSwell(vec2 p, float t, float sw){
+      float h = 0.0;
+      h += waveOct(p, vec2(0.84, 0.54), 0.044, 0.85, t) * 0.48;
+      h += waveOct(p, vec2(-0.46, 0.89), 0.068, 1.08, t + 1.4) * 0.34;
+      h += waveOct(p, vec2(0.92, -0.39), 0.112, 1.38, t + 2.8) * 0.22;
+      h += waveOct(p, vec2(-0.78, -0.62), 0.175, 1.72, t + 0.7) * 0.14;
+      return h * 0.72 * sw;
+    }
+
+    // Full multi-scale wave height (swells + chaotic wind chop + fine capillary facets)
+    float seaDetail(vec2 p, float t, float sw, float dFade){
+      float h = seaSwell(p, t, sw);
+      // crossing medium wind waves
+      h += waveOct(p, vec2(0.32, -0.95), 0.29, 2.15, t + 1.9) * 0.095 * sw * (0.35 + 0.65 * dFade);
+      h += waveOct(p, vec2(-0.91, 0.41), 0.43, 2.55, t + 3.1) * 0.065 * sw * (0.25 + 0.75 * dFade);
+      // domain-warped chaotic North Atlantic wind chop
+      vec2 wv = u_env2.zw * t * 0.09;
+      float chop = (fbm4(p * 0.115 + wv) - 0.5) * 0.46 * sw;
+      // crisp capillary ripples for sparkling micro-facets
+      float cap1 = (noise(p * 0.52 + vec2(t*1.35, -t*0.95)) - 0.5) * 0.13 * (0.25 + 0.75 * dFade);
+      float cap2 = (noise(p * 1.45 + vec2(-t*2.1, t*1.75)) - 0.5) * 0.055 * dFade * dFade;
+      return h + chop + (cap1 + cap2) * max(0.75, sw);
+    }
+
+    vec3 renderSky(vec3 rd, vec3 sunDir, vec3 moonDir, float el, float az, float L, float dusk, float fog, float rain, float swell, float flare, float t, bool isRefl){
+      float hT = clamp(pow(max(el, 0.0) * 2.15, 0.68), 0.0, 1.0);
       vec3 sky = mix(u_skyH, u_skyT, hT);
 
-      // warm horizon atmospheric band at dawn/dusk
       float sunDot = max(dot(rd, sunDir), 0.0);
-      if(dusk > 0.01 && fog < 0.95){
-        float glow = pow(sunDot, 5.0) * dusk * (1.0 - fog*0.85);
-        sky += vec3(0.45, 0.20, 0.07) * glow * exp(-max(el,0.0)*3.5);
+      // Rayleigh/Mie horizon scattering & golden hour band
+      if(L > 0.01 && fog < 0.96){
+        float sunVis = (1.0 - fog*0.9) * (rain > 0.5 ? 0.25 : 1.0) * min(1.0, L*2.4);
+        vec3 warmCol = mix(vec3(1.0, 0.95, 0.85), vec3(1.0, 0.56, 0.24), dusk);
+        float mie = pow(sunDot, 7.0) * 0.26 + pow(sunDot, 42.0) * 0.45 + pow(sunDot, 220.0) * 0.85;
+        float disc = smoothstep(0.9995, 0.99986, sunDot) * 2.4;
+        sky += warmCol * (mie + disc) * sunVis;
+        if(dusk > 0.01){
+          sky += vec3(0.55, 0.22, 0.07) * pow(sunDot, 3.5) * dusk * exp(-max(el,0.0)*4.2) * (1.0 - fog*0.85);
+        }
       }
 
-      // Rayleigh/Mie solar glow & disc
-      if(L > 0.01 && fog < 0.98){
-        float sunVis = (1.0 - fog*0.9) * (rain > 0.5 ? 0.28 : 1.0) * min(1.0, L*2.6);
-        vec3 sunCol = mix(vec3(1.0, 0.96, 0.88), vec3(1.0, 0.66, 0.34), dusk);
-        float aureole = pow(sunDot, 12.0) * 0.28 + pow(sunDot, 90.0) * 0.55;
-        float disc = smoothstep(0.99945, 0.99985, sunDot) * 1.8;
-        sky += sunCol * (aureole + disc) * sunVis;
-      }
-
-      // Stars & moon at night
+      // Crisp night sky stars & moonlight
       if(L < 0.55 && fog < 0.9 && rain < 0.5){
         float nf = (1.0 - L/0.55) * (1.0 - fog) * (1.0 - flare*0.8);
-        // subtle procedural starfield
-        vec2 stUV = vec2(az * 115.0, el * 115.0);
-        vec2 stCell = floor(stUV), stF = fract(stUV) - 0.5;
-        float sh = hash(stCell);
-        if(sh > 0.965 && el > 0.015){
-          float d2 = length(stF);
-          float tw = 0.72 + 0.28 * sin(t * (2.0 + fract(sh*91.0)*4.0) + sh*60.0);
-          float sb = smoothstep(0.16, 0.0, d2) * smoothstep(0.965, 1.0, sh) * tw * nf * smoothstep(0.015, 0.09, el);
-          sky += vec3(0.84, 0.89, 1.0) * sb * 1.35;
+        if(!isRefl){
+          vec2 stUV = vec2(az * 135.0, el * 135.0);
+          vec2 stCell = floor(stUV), stF = fract(stUV) - 0.5;
+          float sh = hash(stCell);
+          if(sh > 0.962 && el > 0.015){
+            float d2 = length(stF);
+            float tw = 0.72 + 0.28 * sin(t * (2.2 + fract(sh*91.0)*4.5) + sh*60.0);
+            float sb = smoothstep(0.15, 0.0, d2) * smoothstep(0.962, 1.0, sh) * tw * nf * smoothstep(0.015, 0.09, el);
+            sky += vec3(0.84, 0.90, 1.0) * sb * 1.45;
+          }
         }
-        // moon
-        if(L < 0.4){
+        if(L < 0.42){
           float mDot = max(dot(rd, moonDir), 0.0);
-          float mHalo = pow(mDot, 22.0) * 0.16 + pow(mDot, 160.0) * 0.38;
-          float mDisc = smoothstep(0.9994, 0.9997, mDot);
-          vec3 mCol = vec3(0.82, 0.87, 0.96);
-          sky += mCol * (mHalo + mDisc * 0.95) * (1.0 - L/0.4) * (1.0 - fog);
+          float mHalo = pow(mDot, 18.0) * 0.18 + pow(mDot, 140.0) * 0.45;
+          float mDisc = smoothstep(0.99945, 0.99975, mDot);
+          vec3 mCol = vec3(0.82, 0.88, 0.98);
+          sky += mCol * (mHalo + mDisc * 1.15) * (1.0 - L/0.42) * (1.0 - fog);
         }
       }
 
-      // Volumetric layered North Atlantic cloud deck
+      // Volumetric multi-layer North Atlantic stratocumulus & cumulus deck
       if(fog < 0.98 && el > -0.01){
-        float cloudH = 1.0 / (max(el, 0.004) + 0.068);
-        vec2 wind = u_env2.zw * t * 0.004;
-        vec2 cp = rd.xz * cloudH * 0.26 + wind;
-        float c1 = fbm(cp);
-        float c2 = fbm(cp * 2.15 + vec2(4.2, -2.8) + wind*0.4);
-        float cov = mix(0.46, 0.26, clamp(rain + (swell > 1.5 ? 0.35 : 0.0), 0.0, 1.0));
-        float dens = smoothstep(cov, cov + 0.42, c1 * 0.72 + c2 * 0.32);
-        // directional cloud self-shadowing toward sun/moon
+        float elCl = max(el, 0.003);
+        float cloudH = 1.0 / (elCl + 0.058);
+        vec2 wind = u_env2.zw * t * 0.0038;
+        vec2 cp = rd.xz * cloudH * 0.22 + wind;
+        // domain warp for organic billowing cloud tufts
+        vec2 warp = vec2(fbm4(cp * 0.65 + vec2(3.1, -1.7)), fbm4(cp * 0.65 + vec2(-2.4, 5.2)));
+        float cBase = isRefl ? fbm4(cp + warp * 0.45) : fbm6(cp + warp * 0.55);
+        float cDetail = fbm4(cp * 2.4 + vec2(4.2, -2.8) + wind * 0.5);
+        float cov = mix(0.41, 0.22, clamp(rain * 0.85 + (swell > 1.5 ? 0.35 : 0.0), 0.0, 1.0));
+        float dens = smoothstep(cov, cov + 0.38, cBase * 0.76 + cDetail * 0.28);
+
+        // Beer-Lambert directional self-shadowing & Henyey-Greenstein silver lining
         vec2 lightXZ = L > 0.2 ? sunDir.xz : moonDir.xz;
-        float cLit = fbm(cp + lightXZ * 0.18);
-        float shade = clamp((c1 - cLit) * 3.1 + 0.48, 0.0, 1.0);
-        vec3 cDark = mix(vec3(0.025, 0.04, 0.065), rain > 0.5 ? vec3(0.18, 0.21, 0.24) : vec3(0.26, 0.32, 0.37), L);
-        vec3 cBright = mix(vec3(0.13, 0.16, 0.24), rain > 0.5 ? vec3(0.42, 0.46, 0.49) : vec3(0.82, 0.85, 0.87), L);
+        float cToward = fbm4(cp + warp * 0.45 + lightXZ * 0.16);
+        float cFar    = fbm4(cp + warp * 0.45 + lightXZ * 0.34);
+        float opticalDepth = clamp((cToward * 0.6 + cFar * 0.4 - cBase) * 3.8 + 0.52, 0.0, 1.0);
+        // Dark storm/Atlantic undersides vs sunlit tops
+        vec3 cShadow = mix(vec3(0.02, 0.032, 0.055), rain > 0.5 ? vec3(0.14, 0.17, 0.21) : vec3(0.20, 0.26, 0.33), L);
+        vec3 cLitCol = mix(vec3(0.13, 0.17, 0.26), rain > 0.5 ? vec3(0.44, 0.48, 0.52) : vec3(0.90, 0.92, 0.93), L);
         if(dusk > 0.01){
-          cBright = mix(cBright, vec3(0.98, 0.65, 0.38), dusk * 0.78);
-          cDark = mix(cDark, vec3(0.26, 0.20, 0.28), dusk * 0.55);
+          cLitCol = mix(cLitCol, vec3(1.0, 0.62, 0.34), dusk * 0.82);
+          cShadow = mix(cShadow, vec3(0.22, 0.17, 0.26), dusk * 0.6);
         }
-        vec3 cCol = mix(cDark, cBright, shade);
-        // silver/gold lining near sun
-        if(L > 0.05) cCol += mix(vec3(0.9,0.92,0.9), vec3(1.0,0.68,0.35), dusk) * pow(sunDot, 7.0) * (1.0 - dens*0.65) * 0.45 * L;
-        float horFade = smoothstep(0.0, 0.07, max(el, 0.0));
-        sky = mix(sky, cCol, dens * horFade * (1.0 - fog*0.85) * (rain > 0.5 ? 0.94 : 0.84));
+        vec3 cCol = mix(cShadow, cLitCol, smoothstep(0.15, 0.88, 1.0 - opticalDepth * 0.75 + (1.0 - dens) * 0.28));
+        // bright forward-scattered silver/gold rim near sun
+        if(L > 0.05){
+          float hg = pow(sunDot, 6.0) * 0.42 + pow(sunDot, 28.0) * 0.55;
+          vec3 rimC = mix(vec3(0.98, 0.97, 0.92), vec3(1.0, 0.66, 0.30), dusk);
+          cCol += rimC * hg * (1.0 - dens * 0.58) * L * (rain > 0.5 ? 0.35 : 0.95);
+        }
+        float horFade = smoothstep(0.0, 0.065, max(el, 0.0));
+        sky = mix(sky, cCol, dens * horFade * (1.0 - fog*0.85) * (rain > 0.5 ? 0.95 : 0.88));
+
+        // Subtle crepuscular sunbeams (god rays) streaming through cloud gaps near the sun
+        if(!isRefl && L > 0.15 && fog < 0.5 && rain < 0.5 && sunDot > 0.55){
+          float rayAng = atan(rd.x - sunDir.x, max(0.02, rd.y - sunDir.y));
+          float shafts = fbm4(vec2(rayAng * 4.5 + t * 0.02, el * 2.0));
+          float rayMask = pow(sunDot, 9.0) * smoothstep(0.42, 0.82, shafts) * (1.0 - dens * 0.55) * exp(-max(el,0.0)*5.5);
+          vec3 rayCol = mix(vec3(0.88, 0.92, 0.90), vec3(1.0, 0.68, 0.38), dusk);
+          sky += rayCol * rayMask * 0.28 * L;
+        }
       }
 
-      // star-shell flare illumination
-      if(flare > 0.001) sky += vec3(0.36, 0.34, 0.26) * flare * 0.55;
-      // horizon mist blend
-      float hMist = exp(-max(el, 0.0) * mix(18.0, 5.5, clamp(fog + rain*0.4, 0.0, 1.0)));
-      sky = mix(sky, mix(u_skyH, u_fogC, clamp(fog*0.85 + rain*0.3, 0.0, 1.0)), hMist * 0.48);
+      if(flare > 0.001) sky += vec3(0.38, 0.35, 0.26) * flare * 0.58;
+      // Realistic marine boundary-layer mist right above the sea
+      float hMist = exp(-max(el, 0.0) * mix(22.0, 5.5, clamp(fog + rain*0.42, 0.0, 1.0)));
+      vec3 mistCol = mix(u_skyH, u_fogC, clamp(fog*0.88 + rain*0.32, 0.0, 1.0));
+      sky = mix(sky, mistCol, hMist * mix(0.42, 0.85, clamp(fog + rain*0.3, 0.0, 1.0)));
       return sky;
     }
 
@@ -1793,79 +1879,94 @@ const GL = (function(){
       if(dy <= 0.0){
         float el = atan(-dy);
         vec3 rd = normalize(vec3(sinAz * cos(el), sin(el), cosAz * cos(el)));
-        col = renderSky(rd, sunDir, moonDir, el, az, L, dusk, fog, rain, swell, flare, t);
+        col = renderSky(rd, sunDir, moonDir, el, az, L, dusk, fog, rain, swell, flare, t, false);
       } else {
-        // Exact ray-plane intersection matching proj()
-        float d = eye / max(dy, 0.00018);
-        vec2 wp = u_pos + vec2(sinAz, cosAz) * d;
+        // 2-step 3D parallax wave-height intersection so wave crests have real physical relief
         float sw = sqrt(max(0.5, swell));
-        float dFade = exp(-d * 0.0018);
+        float d = eye / max(dy, 0.00018);
+        vec2 dirXZ = vec2(sinAz, cosAz);
+        vec2 wp = u_pos + dirXZ * d;
+        if(d < 650.0){
+          float wScale = clamp(1.0 - d / 650.0, 0.0, 1.0) * 0.55;
+          float h0 = seaSwell(wp, t, sw) * wScale;
+          d = max(1.5, (eye - h0) / max(dy, 0.00018));
+          wp = u_pos + dirXZ * d;
+          float h1 = seaSwell(wp, t, sw) * wScale;
+          d = max(1.5, (eye - h1) / max(dy, 0.00018));
+          wp = u_pos + dirXZ * d;
+        }
+        float dFade = exp(-d * 0.0022);
 
-        // Adaptive finite-difference normal (auto anti-aliases with distance!)
-        float eps = max(0.18, d * 0.0022);
-        float hC = seaHeight(wp, t, sw, dFade);
-        float hX = seaHeight(wp + vec2(eps, 0.0), t, sw, dFade);
-        float hZ = seaHeight(wp + vec2(0.0, eps), t, sw, dFade);
-        float slopeScale = mix(1.25, 1.85, clamp((swell - 0.7)*0.6, 0.0, 1.0));
+        // Adaptive finite-difference normal (razor-sharp near, clean anti-aliased far)
+        float eps = max(0.09, d * 0.0017);
+        float hC = seaDetail(wp, t, sw, dFade);
+        float hX = seaDetail(wp + vec2(eps, 0.0), t, sw, dFade);
+        float hZ = seaDetail(wp + vec2(0.0, eps), t, sw, dFade);
+        float slopeScale = mix(1.45, 2.15, clamp((swell - 0.65)*0.6, 0.0, 1.0));
         vec3 N = normalize(vec3((hC - hX)/eps * slopeScale, 1.0, (hC - hZ)/eps * slopeScale));
 
         vec3 V = normalize(vec3(-sinAz, dy, -cosAz));
         vec3 R = reflect(-V, N);
-        float relEl = atan(max(R.y, 0.005));
+        float relEl = atan(max(R.y, 0.004));
         float rAz = atan(R.x, R.z);
 
-        // Reflected sky & clouds (slightly attenuated so deep cold Atlantic water reads with rich contrast)
-        vec3 reflCol = renderSky(normalize(vec3(R.x, max(R.y, 0.01), R.z)), sunDir, moonDir, relEl, rAz, L, dusk, fog, rain, swell, flare, t) * 0.84;
+        // Reflected sky & clouds (physically attenuated by glancing reflection)
+        vec3 reflCol = renderSky(normalize(vec3(R.x, max(R.y, 0.008), R.z)), sunDir, moonDir, relEl, rAz, L, dusk, fog, rain, swell, flare, t, true) * 0.86;
 
-        // Deep North Atlantic water body + subsurface scattering in sunlit crests
-        float depthT = clamp(exp(-d * 0.0018), 0.0, 1.0);
-        vec3 waterBody = mix(u_seaH * 0.44, u_seaN * 0.88, depthT);
+        // Deep cold North Atlantic water body + trough darkening + turquoise subsurface scattering
+        float depthT = clamp(exp(-d * 0.0015), 0.0, 1.0);
+        float troughOcc = clamp(0.62 + hC * 0.35, 0.38, 1.15);
+        vec3 waterBody = mix(u_seaH * 0.36, u_seaN * 0.82, depthT) * troughOcc;
         vec3 lDir = L > 0.2 ? sunDir : moonDir;
-        float sss = pow(max(dot(V, -lDir + N * 0.55), 0.0), 3.0) * clamp(hC * 0.9 + 0.35, 0.0, 1.0);
-        vec3 sssCol = mix(vec3(0.02, 0.08, 0.11), vec3(0.04, 0.24, 0.23), L);
-        waterBody += sssCol * sss * (1.0 - fog * 0.8) * (rain > 0.5 ? 0.35 : 0.9);
+        // Backlit translucent green-teal crest glow
+        float sss = pow(max(dot(V, -lDir + N * 0.6), 0.0), 3.2) * smoothstep(-0.1, 0.85, hC);
+        float crestScatter = smoothstep(0.15, 0.9, hC) * max(dot(N, lDir), 0.0) * 0.35;
+        vec3 sssCol = mix(vec3(0.015, 0.075, 0.11), vec3(0.03, 0.26, 0.24), L);
+        waterBody += sssCol * (sss + crestScatter) * (1.0 - fog * 0.82) * (rain > 0.5 ? 0.35 : 0.95);
 
-        // Schlick Fresnel
+        // Schlick Fresnel (grazing angles mirror sky, steep wave faces show dark cold sea body)
         float NoV = max(dot(N, V), 0.0);
-        float fresnel = 0.02 + 0.98 * pow(1.0 - NoV, 4.2);
-        col = mix(waterBody, reflCol, clamp(fresnel * 0.78, 0.06, 0.84));
+        float fresnel = 0.02 + 0.98 * pow(1.0 - NoV, 4.6);
+        col = mix(waterBody, reflCol, clamp(fresnel * 0.84, 0.04, 0.88));
 
-        // Crisp GGX-like specular sun / moon glitter path
-        if(fog < 0.95 && rain < 0.8){
+        // Crisp multi-lobe specular sun / moon glitter across wave facets
+        if(fog < 0.95 && rain < 0.85){
           vec3 H = normalize(lDir + V);
           float NoH = max(dot(N, H), 0.0);
-          float specSharp = pow(NoH, 240.0) * 2.6 + pow(NoH, 32.0) * 0.24;
-          float glVis = (1.0 - fog) * (rain > 0.5 ? 0.2 : 1.0);
+          float specGlint = pow(NoH, 420.0) * 4.2 + pow(NoH, 72.0) * 0.42 + pow(NoH, 16.0) * 0.08;
+          float glVis = (1.0 - fog) * (rain > 0.5 ? 0.22 : 1.0);
           vec3 glCol = L > 0.2
-            ? mix(vec3(1.0, 0.97, 0.88), vec3(1.0, 0.65, 0.32), dusk) * min(1.0, L*2.2)
-            : vec3(0.75, 0.82, 0.95) * (1.0 - L/0.25) * 0.7;
-          col += glCol * specSharp * glVis * (0.35 + 0.65 * dFade);
+            ? mix(vec3(1.0, 0.97, 0.90), vec3(1.0, 0.62, 0.26), dusk) * min(1.0, L*2.2)
+            : vec3(0.76, 0.84, 0.98) * (1.0 - L/0.25) * 0.85;
+          col += glCol * specGlint * glVis * (0.3 + 0.7 * dFade);
         }
 
-        // Dynamic whitecaps & wind-driven foam streaks on steep crests
+        // Dynamic breaking whitecaps, lacy crest spray & wind-blown foam lanes
         float steep = clamp(1.0 - N.y, 0.0, 1.0);
-        float foamN = fbm(wp * 0.16 + vec2(t*0.18, -t*0.12));
-        float crestThresh = mix(0.22, 0.08, clamp((swell - 0.7) * 0.55, 0.0, 1.0));
-        float foam = smoothstep(crestThresh, crestThresh + 0.13, steep + hC * 0.14 + (foamN - 0.5) * 0.18);
-        float streak = smoothstep(0.66, 0.92, noise(wp * vec2(0.04, 0.22) + vec2(t*0.1, 0.0))) * clamp((swell - 1.0)*0.45, 0.0, 0.45);
-        foam = clamp(foam * (0.35 + 0.65 * foamN) + streak * 0.55, 0.0, 0.88) * exp(-d * 0.0014);
-        vec3 foamCol = mix(vec3(0.22, 0.27, 0.32), vec3(0.84, 0.88, 0.89), L);
-        if(dusk > 0.05) foamCol = mix(foamCol, vec3(0.92, 0.78, 0.64), dusk * 0.35);
-        col = mix(col, foamCol, foam * (1.0 - fog * 0.5));
+        float foamN = fbm4(wp * 0.22 + vec2(t*0.18, -t*0.12));
+        float foamFine = noise(wp * 0.95 - vec2(t*0.4, t*0.3));
+        float crestThresh = mix(0.26, 0.09, clamp((swell - 0.65) * 0.55, 0.0, 1.0));
+        float cap = smoothstep(crestThresh, crestThresh + 0.14, steep * 1.15 + hC * 0.18 + (foamN - 0.5) * 0.22);
+        // wind-driven Langmuir foam streaks aligned with wind
+        float streak = smoothstep(0.68, 0.93, noise(wp * vec2(0.035, 0.20) + u_env2.zw * t * 0.02)) * clamp((swell - 0.9)*0.45, 0.0, 0.42);
+        float foam = clamp(cap * (0.28 + 0.72 * foamN * (0.55 + 0.45 * foamFine)) + streak * 0.48 * foamN, 0.0, 0.92) * exp(-d * 0.0013);
+        vec3 foamCol = mix(vec3(0.20, 0.26, 0.34), vec3(0.88, 0.91, 0.92), L);
+        if(dusk > 0.05) foamCol = mix(foamCol, vec3(0.95, 0.76, 0.58), dusk * 0.38);
+        col = mix(col, foamCol, foam * (1.0 - fog * 0.55));
 
-        if(flare > 0.001) col += vec3(0.22, 0.21, 0.16) * flare * (0.3 + 0.7 * fresnel);
+        if(flare > 0.001) col += vec3(0.24, 0.22, 0.17) * flare * (0.28 + 0.72 * fresnel);
 
-        // Seamless distance atmospheric perspective / horizon mist
-        float hazeDist = mix(6500.0, 950.0, clamp(fog * 0.92 + rain * 0.35, 0.0, 1.0));
+        // Seamless horizon atmospheric perspective
+        float hazeDist = mix(6800.0, 920.0, clamp(fog * 0.92 + rain * 0.36, 0.0, 1.0));
         if(L < 0.3) hazeDist *= mix(0.55, 1.0, L / 0.3);
-        float haze = 1.0 - exp(-d / max(250.0, hazeDist));
-        vec3 horCol = mix(u_skyH, u_fogC, clamp(fog * 0.88 + rain * 0.25, 0.0, 1.0));
-        col = mix(col, horCol, clamp(haze, 0.0, 0.96));
+        float haze = 1.0 - exp(-d / max(240.0, hazeDist));
+        vec3 horCol = mix(u_skyH, u_fogC, clamp(fog * 0.88 + rain * 0.28, 0.0, 1.0));
+        col = mix(col, horCol, clamp(haze, 0.0, 0.97));
       }
 
-      // Filmic photographic contrast curve (preserves deep North Atlantic darks & crisp highlights)
-      col = max(col, 0.0);
-      col = (col * (2.25 * col + 0.12)) / (col * (2.15 * col + 0.52) + 0.04);
+      // ACES-inspired filmic photographic tone-mapping
+      col = max(col, 0.0) * 1.08;
+      col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
       gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
     }
   `;
@@ -1875,32 +1976,32 @@ const GL = (function(){
     uniform float u_t, u_deep, u_eye, u_spd, u_light;
     void main(){
       vec2 uv = gl_FragCoord.xy / u_res;
-      float y = uv.y; // 0 bottom, 1 top
-      vec3 topC = mix(vec3(0.08, 0.24, 0.24), vec3(0.015, 0.055, 0.07), u_deep) * (0.3 + 0.7 * u_light);
-      vec3 botC = mix(vec3(0.012, 0.055, 0.065), vec3(0.002, 0.012, 0.018), u_deep);
+      float y = uv.y;
+      vec3 topC = mix(vec3(0.06, 0.24, 0.26), vec3(0.012, 0.048, 0.068), u_deep) * (0.28 + 0.72 * u_light);
+      vec3 botC = mix(vec3(0.008, 0.048, 0.062), vec3(0.001, 0.009, 0.016), u_deep);
       vec3 col = mix(botC, topC, pow(y, 1.15));
 
-      // Volumetric sunbeams / caustics filtering down from the surface
-      float rayX = uv.x * 5.0 + (1.0 - y) * 1.2;
-      float rays = fbm(vec2(rayX, u_t * 0.14)) * fbm(vec2(rayX * 2.1 - u_t * 0.1, y * 1.2));
-      float rayMask = pow(y, 1.6) * (1.0 - u_deep * 0.85) * (0.25 + 0.75 * u_light);
-      col += vec3(0.14, 0.34, 0.32) * smoothstep(0.14, 0.55, rays) * rayMask * 0.9;
+      // Volumetric sunbeams / caustics dancing down through cold water
+      float rayX = uv.x * 5.5 + (1.0 - y) * 1.35;
+      float rays = fbm4(vec2(rayX, u_t * 0.16)) * fbm4(vec2(rayX * 2.2 - u_t * 0.12, y * 1.3));
+      float rayMask = pow(y, 1.55) * (1.0 - u_deep * 0.86) * (0.22 + 0.78 * u_light);
+      col += vec3(0.12, 0.34, 0.34) * smoothstep(0.12, 0.52, rays) * rayMask * 1.05;
 
-      // Snell's window undulating surface when just under the waves
+      // Snell's window undulating underside of waves near the surface
       if(u_eye > -2.5){
         float surfY = 0.62 + (-u_eye) * 0.18 + sin(uv.x * 16.0 + u_t * 2.6) * 0.025 + sin(uv.x * 29.0 - u_t * 1.9) * 0.014;
         float sBand = smoothstep(surfY - 0.12, surfY + 0.08, y);
-        float cRipple = noise(vec2(uv.x * 18.0 + u_t * 0.8, y * 8.0 - u_t * 0.6));
-        col += vec3(0.24, 0.42, 0.40) * sBand * (0.4 + 0.6 * cRipple) * (0.35 + 0.65 * u_light) * clamp((u_eye + 2.5)/2.5, 0.0, 1.0);
+        float cRipple = noise(vec2(uv.x * 22.0 + u_t * 0.9, y * 9.0 - u_t * 0.65));
+        col += vec3(0.24, 0.44, 0.44) * sBand * (0.38 + 0.62 * cRipple) * (0.35 + 0.65 * u_light) * clamp((u_eye + 2.5)/2.5, 0.0, 1.0);
       }
 
-      // Drifting marine snow / micro-bubbles
-      vec2 p1 = uv * vec2(18.0, 14.0) + vec2(u_t * (0.15 + u_spd * 0.18), -u_t * 0.12);
+      // Drifting marine snow & micro-bubbles
+      vec2 p1 = uv * vec2(20.0, 15.0) + vec2(u_t * (0.16 + u_spd * 0.2), -u_t * 0.14);
       vec2 c1 = floor(p1), f1 = fract(p1) - 0.5;
       float h1 = hash(c1);
-      if(h1 > 0.78){
+      if(h1 > 0.76){
         float d1 = length(f1 - (vec2(hash(c1+7.1), hash(c1+13.3))-0.5)*0.55);
-        col += vec3(0.32, 0.48, 0.46) * smoothstep(0.12, 0.0, d1) * (0.25 + 0.35*(1.0-u_deep));
+        col += vec3(0.34, 0.52, 0.50) * smoothstep(0.12, 0.0, d1) * (0.25 + 0.38*(1.0-u_deep));
       }
       gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
     }
@@ -1929,8 +2030,7 @@ const GL = (function(){
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]),gl.STATIC_DRAW);
 
   function setSize(w,h){
-    // Cap internal shader resolution for crisp 60fps across desktop & mobile
-    const scale=Math.min(1, 680/Math.max(w,h,1));
+    const scale=Math.min(1, 1024/Math.max(w,h,1));
     const gw=Math.max(64,Math.round(w*scale)), gh=Math.max(64,Math.round(h*scale));
     if(cv.width!==gw||cv.height!==gh){ cv.width=gw; cv.height=gh; }
     gl.viewport(0,0,gw,gh);
@@ -1985,8 +2085,8 @@ const GL = (function(){
 })();
 
 const PAL = {
-  day:{skyT:[72,96,116], skyH:[184,196,198], seaH:[54,78,86], seaN:[12,26,32], wave:[225,236,238], ship:[[74,82,90],[102,110,118],[40,46,52]], land:[46,56,52], ret:'rgba(8,12,10,.86)', retT:'rgba(8,12,10,.92)'},
-  night:{skyT:[3,6,13], skyH:[20,30,44], seaH:[13,21,30], seaN:[2,5,8], wave:[130,150,170], ship:[[10,14,20],[14,18,26],[6,9,13]], land:[7,10,14], ret:'rgba(238,174,92,.72)', retT:'rgba(244,190,114,.92)'},
+  day:{skyT:[48,78,108], skyH:[174,192,204], seaH:[40,68,82], seaN:[7,20,30], wave:[228,240,244], ship:[[72,82,92],[100,110,120],[36,42,50]], land:[42,52,48], ret:'rgba(8,12,10,.86)', retT:'rgba(8,12,10,.92)'},
+  night:{skyT:[2,5,13], skyH:[17,27,44], seaH:[10,19,30], seaN:[2,5,9], wave:[130,152,175], ship:[[9,13,20],[14,19,28],[5,8,13]], land:[6,9,14], ret:'rgba(238,174,92,.72)', retT:'rgba(244,190,114,.92)'},
 };
 const rgb = (a,al=1) => `rgba(${a[0]|0},${a[1]|0},${a[2]|0},${al})`;
 const mix = (a,b,t) => [lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
@@ -1997,8 +2097,8 @@ function makePal(){
   p.ship=[0,1,2].map(i=>mix(N.ship[i],D_.ship[i],L));
   const nightRet=L<.4; p.ret=nightRet?N.ret:D_.ret; p.retT=nightRet?N.retT:D_.retT;
   const dk=L>0&&L<1?Math.sin(Math.PI*L):0;     // sunset / sunrise glow
-  if(dk>0 && !wx.fog){ p.skyH=mix(p.skyH,[236,148,90],.62*dk); p.skyT=mix(p.skyT,[82,74,114],.42*dk); p.seaH=mix(p.seaH,[118,84,74],.32*dk); }
-  const fogC=mix([28,34,42],[158,166,166],L), rainC=mix([13,17,23],[104,114,120],L);
+  if(dk>0 && !wx.fog){ p.skyH=mix(p.skyH,[242,144,82],.65*dk); p.skyT=mix(p.skyT,[72,66,112],.48*dk); p.seaH=mix(p.seaH,[116,80,72],.35*dk); }
+  const fogC=mix([24,32,42],[158,168,172],L), rainC=mix([11,16,23],[96,108,118],L);
   if(wx.fog>=1){ p.skyT=mix(p.skyT,fogC,.85); p.skyH=mix(p.skyH,fogC,.9); p.seaH=mix(p.seaH,fogC,.6); }
   else if(wx.rain){ p.skyT=mix(p.skyT,rainC,.75); p.skyH=mix(p.skyH,rainC,.55); p.seaH=mix(p.seaH,rainC,.3); p.seaN=mul(p.seaN,.85); }
   else if(wx.swell>2){ p.skyT=mix(p.skyT,rainC,.4); p.skyH=mix(p.skyH,rainC,.25); }
@@ -2042,17 +2142,45 @@ function drawScope(){
   if(eye<.5 && eye>-1.2 && s.scope>.3) G.wet=1;
   if(wx.rain && eye>.12 && !G.hydro){ G.wet=Math.max(G.wet,.45); drawRain(c,R,CX,CY,t); }
   if(G.wet>.02) drawWet(c,R,CX,CY);
-  // 1942 coated Zeiss/Barr & Stroud optical glass tint, grain, chromatic rim & vignette
-  c.fillStyle=G.night?'rgba(8,26,20,.08)':'rgba(32,48,34,.06)'; c.fillRect(CX-R,CY-R,2*R,2*R);
+  // 1942 coated Zeiss/Barr & Stroud optical glass: sun prism ghosting, subtle optical tint, micro-grain, chromatic rim & vignette
+  if(!G.hydro && eye>.12){
+    // Optical prism internal lens flare when looking near the sun
+    const Ld=G.light===undefined?(G.night?0:1):G.light;
+    if(Ld>.12 && !wx.fog && !wx.rain){
+      const relSun=wrap180(G.sunBrg-G.scopeBrg);
+      if(Math.abs(relSun)<fov*.85){
+        const sunEl=lerp(-1.5,17,Math.min(1,Ld*1.25));
+        const sunX=CX+Math.tan(relSun*D2R)*f, sunY=hy-Math.tan(sunEl*D2R)*f;
+        const flareVis=clamp(1-Math.abs(relSun)/(fov*.85),0,1)*Math.min(1,Ld*1.8);
+        c.save(); c.globalCompositeOperation='lighter';
+        // Soft optical veiling glare
+        const vg2=c.createRadialGradient(sunX,sunY,0,sunX,sunY,R*.95);
+        const warm=G.pal.dusk>.15?'255,180,110':'235,245,235';
+        vg2.addColorStop(0,`rgba(${warm},${.14*flareVis})`); vg2.addColorStop(.5,`rgba(${warm},${.04*flareVis})`); vg2.addColorStop(1,'rgba(0,0,0,0)');
+        c.fillStyle=vg2; c.fillRect(CX-R,CY-R,2*R,2*R);
+        // Subtle coated-glass internal prism ghosts along optical axis
+        const dxS=CX-sunX, dyS=CY-sunY;
+        const ghosts=[[.45,.07,'rgba(120,220,200,',.075],[.92,.13,'rgba(245,205,130,',.055],[1.38,.05,'rgba(130,190,255,',.065],[1.72,.18,'rgba(180,230,190,',.038]];
+        for(const [pos,radF,colG,al] of ghosts){
+          const gx2=sunX+dxS*pos, gy2=sunY+dyS*pos, gr=R*radF;
+          const gg=c.createRadialGradient(gx2,gy2,gr*.15,gx2,gy2,gr);
+          gg.addColorStop(0,colG+(al*flareVis)+')'); gg.addColorStop(.75,colG+(al*flareVis*1.35)+')'); gg.addColorStop(1,colG+'0)');
+          c.fillStyle=gg; c.beginPath(); c.arc(gx2,gy2,gr,0,TAU); c.fill();
+        }
+        c.restore();
+      }
+    }
+  }
+  c.fillStyle=G.night?'rgba(6,22,20,.07)':'rgba(24,42,34,.045)'; c.fillRect(CX-R,CY-R,2*R,2*R);
   if(!G.hydro){
-    c.save(); c.globalAlpha=G.night?.26:.18;
+    c.save(); c.globalAlpha=G.night?.26:.17;
     const gx=((t*0.3)%1)*64;
     c.drawImage(OPT_GRAIN, CX-R-gx, CY-R, R*2+64, R*2);
     c.restore();
     // subtle curved-lens glass reflection crescent (upper-left instrument glow)
     c.save();
     const lg=c.createRadialGradient(CX-R*.38,CY-R*.42,R*.05,CX-R*.2,CY-R*.2,R*.82);
-    lg.addColorStop(0,'rgba(220,238,232,.07)'); lg.addColorStop(.5,'rgba(190,215,205,.02)'); lg.addColorStop(1,'rgba(0,0,0,0)');
+    lg.addColorStop(0,'rgba(220,238,236,.065)'); lg.addColorStop(.5,'rgba(190,215,210,.018)'); lg.addColorStop(1,'rgba(0,0,0,0)');
     c.fillStyle=lg; c.fillRect(CX-R,CY-R,2*R,2*R);
     // subtle optical chromatic aberration edge fringe
     c.lineWidth=Math.max(2,R*.012);
@@ -2060,27 +2188,44 @@ function drawScope(){
     c.strokeStyle='rgba(225,115,65,.11)'; c.beginPath(); c.arc(CX,CY,R-R*.005,0,TAU); c.stroke();
     c.restore();
   }
-  const vg=c.createRadialGradient(CX,CY,R*.56,CX,CY,R);
-  vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(.68,'rgba(0,0,0,.18)'); vg.addColorStop(.9,'rgba(0,0,0,.62)'); vg.addColorStop(1,'rgba(0,0,0,.92)');
+  const vg=c.createRadialGradient(CX,CY,R*.58,CX,CY,R);
+  vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(.70,'rgba(0,0,0,.16)'); vg.addColorStop(.90,'rgba(0,0,0,.60)'); vg.addColorStop(1,'rgba(0,0,0,.93)');
   c.fillStyle=vg; c.fillRect(CX-R,CY-R,2*R,2*R);
   if(G.sys.scope>.05 && !G.hydro) drawCracks(c,R,CX,CY,G.sys.scope);
   if(eye>.12 && !G.hydro) drawReticle(c,env);
   drawSoundRim(c,R,CX,CY);
   c.restore();
 
-  // Machined gunmetal & brushed brass periscope eyepiece housing
+  // Machined gunmetal & knurled brushed-brass periscope eyepiece housing
   c.save(); c.translate(sx,sy);
-  const bw=Math.max(8,R*.048);
+  const bw=Math.max(9,R*.052);
   const bz=c.createLinearGradient(CX-R-bw,CY-R-bw,CX+R+bw,CY+R+bw);
-  bz.addColorStop(0,'#3b4642'); bz.addColorStop(.28,'#1a221f'); bz.addColorStop(.55,'#0e1312'); bz.addColorStop(.82,'#2a332f'); bz.addColorStop(1,'#101514');
+  bz.addColorStop(0,'#424f4a'); bz.addColorStop(.26,'#1b2320'); bz.addColorStop(.54,'#0d1211'); bz.addColorStop(.82,'#2c3632'); bz.addColorStop(1,'#0f1413');
   c.lineWidth=bw; c.strokeStyle=bz; c.beginPath(); c.arc(CX,CY,R+bw/2,0,TAU); c.stroke();
+  // Fine machined azimuth knurling ticks around eyepiece ring
+  c.strokeStyle='rgba(220,200,150,.11)'; c.lineWidth=1;
+  for(let a=0;a<360;a+=5){
+    const rad=a*D2R, r0=R+bw*.24, r1=R+bw*.76;
+    c.beginPath(); c.moveTo(CX+Math.cos(rad)*r0,CY+Math.sin(rad)*r0); c.lineTo(CX+Math.cos(rad)*r1,CY+Math.sin(rad)*r1); c.stroke();
+  }
+  // Four recessed brass retaining screws at 45° diagonals
+  const sr=Math.max(2.2,bw*.22);
+  for(const deg of [45,135,225,315]){
+    const rad=deg*D2R, scx=CX+Math.cos(rad)*(R+bw*.52), scy=CY+Math.sin(rad)*(R+bw*.52);
+    c.fillStyle='#0a0e0d'; c.beginPath(); c.arc(scx,scy,sr*1.25,0,TAU); c.fill();
+    const sg2=c.createLinearGradient(scx-sr,scy-sr,scx+sr,scy+sr);
+    sg2.addColorStop(0,'#d8b86e'); sg2.addColorStop(1,'#5e4920');
+    c.fillStyle=sg2; c.beginPath(); c.arc(scx,scy,sr,0,TAU); c.fill();
+    c.strokeStyle='rgba(10,12,10,.75)'; c.lineWidth=.9;
+    c.beginPath(); c.moveTo(scx-sr*.65,scy-sr*.35); c.lineTo(scx+sr*.65,scy+sr*.35); c.stroke();
+  }
   // outer machined ring shadow
   c.lineWidth=1.5; c.strokeStyle='rgba(0,0,0,.85)'; c.beginPath(); c.arc(CX,CY,R+bw,0,TAU); c.stroke();
   // inner brass retention bezel
   const brG=c.createLinearGradient(CX-R,CY-R,CX+R,CY+R);
-  brG.addColorStop(0,'rgba(235,202,130,.72)'); brG.addColorStop(.45,'rgba(145,114,56,.42)'); brG.addColorStop(.75,'rgba(218,182,106,.65)'); brG.addColorStop(1,'rgba(98,74,34,.45)');
-  c.lineWidth=2; c.strokeStyle=brG; c.beginPath(); c.arc(CX,CY,R+1.2,0,TAU); c.stroke();
-  c.lineWidth=1; c.strokeStyle='rgba(0,0,0,.7)'; c.beginPath(); c.arc(CX,CY,R-.5,0,TAU); c.stroke();
+  brG.addColorStop(0,'rgba(240,208,136,.78)'); brG.addColorStop(.45,'rgba(145,114,56,.44)'); brG.addColorStop(.75,'rgba(222,186,110,.68)'); brG.addColorStop(1,'rgba(98,74,34,.45)');
+  c.lineWidth=2.2; c.strokeStyle=brG; c.beginPath(); c.arc(CX,CY,R+1.2,0,TAU); c.stroke();
+  c.lineWidth=1; c.strokeStyle='rgba(0,0,0,.75)'; c.beginPath(); c.arc(CX,CY,R-.5,0,TAU); c.stroke();
   c.restore();
 
   if(G.hurt>.01){ const hg2=c.createRadialGradient(CX,CY,R*.5,CX,CY,Math.max(W,H)*.7); hg2.addColorStop(0,'rgba(226,85,63,0)'); hg2.addColorStop(1,`rgba(226,85,63,${.45*G.hurt})`); c.fillStyle=hg2; c.fillRect(0,0,W,H); }
@@ -2144,7 +2289,7 @@ function drawWorld(c,env){
   for(const e of G.ships){ if(e.sunk||e.escaped) continue; const d=dist(cam.x,cam.y,e.x,e.y); if(d>maxD) continue;
     if(e.trail.length) list.push({d:d+e.T.L*.4,fn:()=>drawShipWake(c,env,e)});
     list.push({d,fn:()=>drawShip(c,env,e,d)}); }
-  for(const p of G.fx){ const pr=proj(env,p.x,p.y,p.z); if(pr && pr.d>6) list.push({d:pr.d-1,fn:()=>drawFx(c,pr,p)}); }
+  for(const p of G.fx){ const pr=proj(env,p.x,p.y,p.z); if(pr && pr.d>6) list.push({d:pr.d-1,fn:()=>drawFx(c,env,pr,p)}); }
   for(const tp of G.torps) list.push({d:1e5,fn:()=>drawWake(c,env,tp)});
   for(const pl of G.planes){ const pr=proj(env,pl.x,pl.y,pl.z); if(pr) list.push({d:pr.d,fn:()=>drawPlane(c,env,pl,pr)}); }
   if(G.raft && !G.raft.done && !G.raft.lost){ const pr=proj(env,G.raft.x,G.raft.y,0); if(pr) list.push({d:pr.d,fn:()=>drawRaft(c,env,pr)}); }
@@ -2173,7 +2318,6 @@ function drawWorld(c,env){
       const wh=(.55*Math.sin(a*9+t*1.1)+.35*Math.sin(a*17-t*1.7)+.4*Math.sin(t*.8))*Math.sqrt(wx.swell);
       const yy=hy+(eye-wh)*f/dN; crest.push([x,yy]); c.lineTo(x,yy); }
     c.lineTo(Rt,B); c.closePath(); c.fill();
-    // translucent backlit foam lip along the breaking near swell
     c.strokeStyle=G.night?'rgba(130,165,180,.28)':'rgba(220,238,238,.45)'; c.lineWidth=2.2;
     c.beginPath(); crest.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1])); c.stroke();
   }
@@ -2183,34 +2327,49 @@ function drawLand(c,env){
   const {CX,f,hy,eye,R,cam}=env, L=G.land, pal=G.pal;
   const pts=[]; let run=[];
   const flush=()=>{ if(run.length>1) pts.push(run); run=[]; };
-  for(let x=CX-R*1.3;x<=CX+R*1.3;x+=5){
+  for(let x=CX-R*1.3;x<=CX+R*1.3;x+=4){
     const a=cam.brg*D2R+Math.atan((x-CX)/f), ux=Math.sin(a), uy=Math.cos(a), den=ux*L.nx+uy*L.ny;
     if(den<.03){ flush(); continue; }
     const dl=((L.px-cam.x)*L.nx+(L.py-cam.y)*L.ny)/den;
     if(dl<=0||dl>16000){ flush(); continue; }
     const tx=cam.x+ux*dl, ty=cam.y+uy*dl, along=tx*L.ny-ty*L.nx;
-    const hgt=58+32*Math.sin(along/900+L.seed)+18*Math.sin(along/260+L.seed*2)+9*Math.sin(along/85)+4*Math.sin(along/34+L.seed);
-    const hgt2=hgt*.62+14*Math.sin(along/380+L.seed*3.1);
-    run.push([x, hy+(eye-hgt)*f/dl, hy+eye*f/dl, dl, hy+(eye-hgt2)*f/dl]);
+    const hgt=62+34*Math.sin(along/900+L.seed)+19*Math.sin(along/260+L.seed*2)+10*Math.sin(along/85)+4.5*Math.sin(along/34+L.seed);
+    const hgt2=hgt*.58+16*Math.sin(along/360+L.seed*3.1)+5*Math.sin(along/110);
+    const hgt3=hgt*.28+7*Math.sin(along/150+L.seed*5.2);
+    run.push([x, hy+(eye-hgt)*f/dl, hy+eye*f/dl, dl, hy+(eye-hgt2)*f/dl, hy+(eye-hgt3)*f/dl]);
   }
   flush();
   for(const r of pts){
-    const dAvg=r[Math.floor(r.length/2)][3], haze=clamp(dAvg/(G.night?5000:13500)/G.wx.vis,0,.92);
+    const dAvg=r[Math.floor(r.length/2)][3], haze=clamp(1-Math.exp(-dAvg/((G.night?3600:9500)*G.wx.vis)),0,.92);
     const topY=Math.min(...r.map(p=>p[1])), botY=Math.max(...r.map(p=>p[2]));
     const baseC=mix(pal.land,pal.skyH,haze);
-    const rockTop=mix(mul(pal.land,G.night?1.15:1.38),pal.skyH,haze*.92);
-    const rockBot=mix(mul(pal.land,.55),pal.skyH,haze);
+    const rockTop=mix(mul(pal.land,G.night?1.15:1.52),pal.skyH,haze*.88);
+    const rockBot=mix(mul(pal.land,.48),pal.skyH,haze);
+    // distant fjord reflection in bay water
+    if(!G.wx.fog && haze<.82){
+      c.save(); c.globalAlpha=.18*(1-haze);
+      c.fillStyle=rgb(mix(mul(pal.land,.4),pal.seaN,.6));
+      c.beginPath(); c.moveTo(r[0][0],r[0][2]);
+      for(const p of r) c.lineTo(p[0], p[2]+(p[2]-p[1])*.32);
+      for(let i=r.length-1;i>=0;i--) c.lineTo(r[i][0],r[i][2]);
+      c.closePath(); c.fill(); c.restore();
+    }
+    // main mountain/fjord silhouette with snow/misty high peaks
     const lg=c.createLinearGradient(0,topY,0,botY);
-    lg.addColorStop(0,rgb(rockTop)); lg.addColorStop(.55,rgb(baseC)); lg.addColorStop(1,rgb(rockBot));
+    lg.addColorStop(0,rgb(mix(rockTop,pal.wave,G.night?.05:.25)));
+    lg.addColorStop(.32,rgb(rockTop)); lg.addColorStop(.68,rgb(baseC)); lg.addColorStop(1,rgb(rockBot));
     c.fillStyle=lg;
     c.beginPath(); c.moveTo(r[0][0],r[0][2]); for(const p of r) c.lineTo(p[0],p[1]); for(let i=r.length-1;i>=0;i--) c.lineTo(r[i][0],r[i][2]); c.closePath(); c.fill();
-    // foreground rocky ridge shadow layer
-    c.fillStyle=rgb(mix(mul(pal.land,.68),pal.skyH,haze*.85),.85);
+    // mid rocky ridge
+    c.fillStyle=rgb(mix(mul(pal.land,.72),pal.skyH,haze*.85),.88);
     c.beginPath(); c.moveTo(r[0][0],r[0][2]); for(const p of r) c.lineTo(p[0],p[4]); for(let i=r.length-1;i>=0;i--) c.lineTo(r[i][0],r[i][2]); c.closePath(); c.fill();
-    // misty shoreline surf line
+    // dark coastal sea-cliff foot
+    c.fillStyle=rgb(mix(mul(pal.land,.46),pal.skyH,haze*.8),.92);
+    c.beginPath(); c.moveTo(r[0][0],r[0][2]); for(const p of r) c.lineTo(p[0],p[5]); for(let i=r.length-1;i>=0;i--) c.lineTo(r[i][0],r[i][2]); c.closePath(); c.fill();
+    // breaking white shoreline surf along the rocks
     if(!G.wx.fog){
-      c.strokeStyle=rgb(mix(pal.wave,pal.skyH,haze),(G.night?.16:.38)*(1-haze));
-      c.lineWidth=Math.max(.8,1.6*(1-haze));
+      c.strokeStyle=rgb(mix(pal.wave,pal.skyH,haze),(G.night?.18:.52)*(1-haze));
+      c.lineWidth=Math.max(1,2.2*(1-haze));
       c.beginPath(); r.forEach((p,i)=>i?c.lineTo(p[0],p[2]):c.moveTo(p[0],p[2])); c.stroke();
     }
   }
@@ -2235,285 +2394,406 @@ function drawShip(c,env,e,d){
   if(T.sub && e.dep>1 && !e.sinking){   // submerged U-boat: only a periscope and its feather of spray
     if(d<1800){ const a=clamp(1-d/1800,0,1)*(G.night?.5:.9);
       c.strokeStyle=rgb(pal.ship[2],a); c.lineWidth=Math.max(1,.3*sc); c.beginPath(); c.moveTo(sx,wl); c.lineTo(sx,wl-3*sc); c.stroke();
-      if(e.v>.8){ const fw=Math.max(3,(2+e.v)*sc), fh=Math.max(1.5,.8*sc); c.globalAlpha=a*.75; c.drawImage(SPR.foam,sx-fw/2,wl-fh*.6,fw,fh); c.globalAlpha=1; } }
+      if(e.v>.8){ const fw=Math.max(3,(2+e.v)*sc), fh=Math.max(1.5,.8*sc); c.globalAlpha=a*.78; c.drawImage(SPR.foam,sx-fw/2,wl-fh*.6,fw,fh); c.globalAlpha=1; } }
     return; }
-  // directional lighting: which side faces us, and how much sun/moon hits it?
+
+  // directional sunlight & atmospheric scattering
   const tcx=cam.x-e.x, tcy=cam.y-e.y, rx=hc, ry=-hs, side=Math.sign(tcx*rx+tcy*ry)||1;
   const sunS=Math.sin(G.sunBrg*D2R), sunC=Math.cos(G.sunBrg*D2R);
   const lit=Math.max(0,(side*rx)*sunS+(side*ry)*sunC);
-  const sunAlong=(hs*sunS+hc*sunC)*Math.sign(Lk||1); // >0 sun illuminates bow side, <0 stern side
+  const sunAlong=(hs*sunS+hc*sunC)*Math.sign(Lk||1);
+  const sunDirSign=sunAlong>=0?1:-1;
   const flare=G.night?flareLight(e.x,e.y):0;
-  const bright=G.night?1+flare*2.3:(G.wx.fog||G.wx.rain?.88:.76+.52*lit);
-  const hazeD=(G.night?3800:10800)*G.wx.vis;
-  const haze=clamp(1-Math.exp(-d/Math.max(300,hazeD*.55)),0,.95)*(G.night?.78:1);
+  const bright=G.night?1+flare*2.3:(G.wx.fog||G.wx.rain?.86:.74+.58*lit);
+  const hazeD=(G.night?3800:10500)*G.wx.vis;
+  const haze=clamp(1-Math.exp(-d/Math.max(280,hazeD*.52)),0,.95)*(G.night?.78:1);
   const fogCol=G.wx.fog?pal.fogC:pal.skyH;
-  const col=i=>mix(mul(pal.ship[i],bright),fogCol,haze);
-  const cols=[0,1,2].map(i=>rgb(col(i)));
+  const col=i=>{
+    let base=mul(pal.ship[i],bright);
+    if(pal.dusk>0 && !G.wx.fog) base=mix(base,[215,135,88],pal.dusk*.22*(.3+.7*lit));
+    return mix(base,fogCol,haze);
+  };
+  const h0=col(0), h1=col(1), h2=col(2);
+  const cols=[rgb(h0),rgb(h1),rgb(h2)];
   const big=Math.abs(Lk*sc);
-  const path=pts=>{ c.beginPath(); pts.forEach((p,i)=>i?c.lineTo(X(p[0]),Y(p[1])):c.moveTo(X(p[0]),Y(p[1]))); c.closePath(); };
+  const xMin=Math.min(X(-.5),X(.5)), xMax=Math.max(X(-.5),X(.5));
 
-  // 1) Inverted, wave-rippled water reflection & waterline contact shadow below wl
-  if(big>8 && haze<.88){
-    const reflH=Math.min(env.R*.45, Math.max(4, T.Hmax*sc*.62));
-    c.save();
-    c.beginPath(); c.rect(sx-big-40, wl, big*2+80, reflH+8); c.clip();
-    // waterline ambient occlusion contact shadow
-    const aoH=Math.max(1.5, Math.min(8, T.fb*sc*.38));
-    const aoG=c.createLinearGradient(0,wl,0,wl+aoH);
-    aoG.addColorStop(0,`rgba(4,9,12,${.58*(1-haze)})`); aoG.addColorStop(1,'rgba(4,9,12,0)');
-    c.fillStyle=aoG;
-    c.fillRect(Math.min(X(-.5),X(.5))-2, wl, big+4, aoH);
-    // soft vertically compressed silhouette reflection
-    const reflAlpha=(G.night?.26:.22)*(1-haze)*(1-G.wx.swell*.12);
-    if(reflAlpha>.02){
-      c.translate(sx,wl);
-      c.scale(1,-0.52);
-      if(tilt) c.rotate(tilt);
-      c.translate(-sx,-wl);
-      c.globalAlpha=reflAlpha;
-      const rCol=rgb(mix(mul(pal.ship[2],.55),pal.seaN,.45));
-      c.fillStyle=rCol;
-      for(const sh of T.prof){
-        if(sh.t==='p'){ path(sh.pts); c.fill(); }
-        else if(sh.t==='r'){ c.fillRect(X(sh.x0),Y(sh.y1),X(sh.x1)-X(sh.x0),Y(sh.y0)-Y(sh.y1)); }
+  // Shared photorealistic ship-body renderer (used for main draw AND true wave-rippled water reflection)
+  const drawBody=(ctx2, isRefl)=>{
+    const path=pts=>{ ctx2.beginPath(); pts.forEach((p,i)=>i?ctx2.lineTo(X(p[0]),Y(p[1])):ctx2.moveTo(X(p[0]),Y(p[1]))); ctx2.closePath(); };
+    const sideGrad=(x0,x1,base)=>{
+      const g=ctx2.createLinearGradient(x0,0,x1,0);
+      const kL=sunAlong>0?1.18:.82, kR=sunAlong>0?.80:1.18;
+      g.addColorStop(0,rgb(mul(base,kL))); g.addColorStop(.5,rgb(base)); g.addColorStop(1,rgb(mul(base,kR)));
+      return g;
+    };
+
+    for(const sh of T.prof){
+      if(sh.t==='p'){
+        path(sh.pts);
+        if(sh.hull){
+          // Curved steel hull shading: bright sky-lit sheer, mid grey flank, dark sea-bounce tumblehome
+          const g=ctx2.createLinearGradient(0,Y(T.fb+1.8),0,Y(-.6));
+          g.addColorStop(0,rgb(mul(h0,1.26))); g.addColorStop(.24,rgb(mul(h0,1.08))); g.addColorStop(.62,rgb(h0)); g.addColorStop(1,rgb(mul(h0,.46)));
+          ctx2.fillStyle=g; ctx2.fill();
+          if(big>24){
+            ctx2.save(); ctx2.clip();
+            // Kriegsmarine Baltic/Atlantic dazzle camouflage stripes on warships
+            if(!T.neutral && T.key!=='tanker' && T.key!=='uboat' && !G.night && big>40){
+              const cDark=rgb(mix(mul(pal.ship[2],bright*.8),fogCol,haze),.56);
+              const cLite=rgb(mix(mul(pal.ship[1],bright*1.32),fogCol,haze),.30);
+              const stripes=[[-.38,.085,cDark],[-.19,.07,cLite],[.02,.095,cDark],[.22,.07,cLite],[.35,.085,cDark]];
+              for(const [sx0,sw,scol] of stripes){
+                ctx2.fillStyle=scol; ctx2.beginPath();
+                ctx2.moveTo(X(sx0),Y(-1)); ctx2.lineTo(X(sx0+sw),Y(-1));
+                ctx2.lineTo(X(sx0+sw+.045),Y(T.fb+4)); ctx2.lineTo(X(sx0+.045),Y(T.fb+4)); ctx2.closePath(); ctx2.fill();
+              }
+            }
+            // Procedural weathered painted-steel plate & salt-streak texture overlay
+            if(!isRefl && big>65 && haze<.78){
+              ctx2.save();
+              ctx2.globalCompositeOperation='multiply';
+              ctx2.globalAlpha=clamp((1-haze)*.36*(big>150?1:big/150),0,.38);
+              ctx2.drawImage(STEEL_TEX, xMin, Y(T.fb+3.5), big, Math.max(4, Y(-1.5)-Y(T.fb+3.5)));
+              ctx2.restore();
+            }
+            // Red-oxide anti-fouling boot-topping & dark wet waterline splash zone
+            const bootCol=mix(mul(G.night?[14,7,7]:[68,26,22],bright),fogCol,haze);
+            ctx2.fillStyle=rgb(bootCol,.94);
+            ctx2.fillRect(xMin, Y(.92), big, Y(-1.4)-Y(.92));
+            ctx2.fillStyle=rgb(mul(h0,.34),.88);
+            ctx2.fillRect(xMin, Y(.38), big, Y(-.9)-Y(.38));
+            // Sunlit sheer gunwale edge & dark shadow band under main deck lip
+            ctx2.fillStyle=rgb(mul(h0,G.night?1.25:1.42),.88);
+            ctx2.fillRect(xMin, Y(T.fb+.18), big, Math.max(.75,.38*sc));
+            ctx2.fillStyle=rgb(mul(h0,.42),.55);
+            ctx2.fillRect(xMin, Y(T.fb-.18), big, Math.max(.6,.32*sc));
+            // Bow flare specular sunlight catch & anchor hawsepipe
+            if(!G.night && big>55){
+              const bowX=X(.48), bGrad=ctx2.createLinearGradient(bowX,Y(T.fb+3.2),X(.30),Y(0));
+              bGrad.addColorStop(0,`rgba(235,244,248,${.28*(1-haze)*(.45+.55*lit)})`); bGrad.addColorStop(1,'rgba(235,244,248,0)');
+              ctx2.fillStyle=bGrad; ctx2.fillRect(xMin,Y(T.fb+4),big,Y(-1)-Y(T.fb+4));
+            }
+            if(!isRefl && big>120){
+              // Anchor hawsepipe & rust streak near bow
+              const hx=X(.43), hy2=Y(T.fb*.76), hr=Math.max(1,.5*sc);
+              ctx2.fillStyle='rgba(12,16,18,.88)'; ctx2.beginPath(); ctx2.ellipse(hx,hy2,hr*1.2,hr*.85,0,0,TAU); ctx2.fill();
+              if(!G.night){
+                ctx2.fillStyle=rgb(mix([98,52,32],fogCol,haze),.45);
+                ctx2.fillRect(hx-hr*.7,hy2,hr*1.4,Math.max(2,T.fb*.5*sc));
+              }
+            }
+            // Hull armour belt seam & recessed portholes with sunlit lower rims
+            if(!isRefl && big>100 && !G.night){
+              ctx2.strokeStyle=rgb(mul(h0,.58),.28); ctx2.lineWidth=Math.max(.5,.18*sc);
+              ctx2.beginPath(); ctx2.moveTo(xMin,Y(T.fb*.52)); ctx2.lineTo(xMax,Y(T.fb*.52)); ctx2.stroke();
+            }
+            if(!isRefl && big>150 && T.L>=85){
+              const st=6.5/T.L, ph=Math.max(.95,.46*sc);
+              for(let x=-.42;x<.39;x+=st){
+                if(x>-.05&&x<.08) continue;
+                const px=X(x), py=Y(T.fb*.58);
+                ctx2.fillStyle=rgb(mul(h0,.28),.95); ctx2.beginPath(); ctx2.arc(px,py,ph*.55,0,TAU); ctx2.fill();
+                if(!G.night){ ctx2.fillStyle=rgb(mul(h0,1.42),.5); ctx2.fillRect(px-ph*.4,py+ph*.4,ph*.8,Math.max(.5,ph*.22)); }
+              }
+            }
+            ctx2.restore();
+          }
+        } else {
+          // Funnels & armored gun turrets
+          const xs=sh.pts.map(p=>X(p[0])), ys=sh.pts.map(p=>Y(p[1]));
+          const x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys);
+          const base=col(sh.s);
+          if(sh.fun){
+            const fg=ctx2.createLinearGradient(x0,y0,x1,y0);
+            fg.addColorStop(0,rgb(mul(base,sunAlong>0?1.24:.66)));
+            fg.addColorStop(.42,rgb(mul(base,1.10)));
+            fg.addColorStop(1,rgb(mul(base,sunAlong>0?.58:1.22)));
+            ctx2.fillStyle=fg; ctx2.fill();
+            if(big>40){
+              ctx2.save(); ctx2.clip();
+              // Sooty crown + metallic funnel bands
+              const sg=ctx2.createLinearGradient(0,y0,0,y0+(y1-y0)*.34);
+              sg.addColorStop(0,'rgba(10,12,14,.74)'); sg.addColorStop(1,'rgba(10,12,14,0)');
+              ctx2.fillStyle=sg; ctx2.fillRect(x0-2,y0,x1-x0+4,(y1-y0)*.36);
+              if(big>100){
+                ctx2.fillStyle='rgba(0,0,0,.25)';
+                ctx2.fillRect(x0-2, y0+(y1-y0)*.48, x1-x0+4, Math.max(.8,.35*sc));
+              }
+              ctx2.restore();
+            }
+          } else {
+            ctx2.fillStyle=sideGrad(x0,x1,base); ctx2.fill();
+            if(big>70 && !G.night){
+              ctx2.strokeStyle=rgb(mul(base,1.38),.62); ctx2.lineWidth=Math.max(.6,.22*sc);
+              ctx2.beginPath(); ctx2.moveTo(X(sh.pts[3][0]),Y(sh.pts[3][1])); ctx2.lineTo(X(sh.pts[2][0]),Y(sh.pts[2][1])); ctx2.stroke();
+            }
+          }
+        }
+      }
+      else if(sh.t==='r'){
+        const x0=X(sh.x0), x1=X(sh.x1), yTop=Y(sh.y1), yBot=Y(sh.y0);
+        const rw=x1-x0, rh=yBot-yTop;
+        const base=col(sh.s);
+        // Cast directional shadow onto deck behind superstructure block
+        if(!isRefl && big>75 && sh.s===1 && Math.abs(rw)>4){
+          const shW=Math.min(Math.abs(rw)*.55, rh*.45);
+          const sxA=sunDirSign>0?Math.min(x0,x1)-shW:Math.max(x0,x1);
+          ctx2.fillStyle=`rgba(6,10,14,${.28*(1-haze)})`;
+          ctx2.fillRect(sxA, yBot-Math.max(1.2,rh*.22), shW, Math.max(1.2,rh*.22));
+        }
+        ctx2.fillStyle=big>32 ? sideGrad(x0,x1,base) : cols[sh.s];
+        ctx2.fillRect(x0,yTop,rw,rh);
+        if(!isRefl && big>85 && sh.s===1 && haze<.75){
+          ctx2.save(); ctx2.globalCompositeOperation='multiply';
+          ctx2.globalAlpha=.24*(1-haze);
+          ctx2.drawImage(STEEL_TEX, Math.min(x0,x1), yTop, Math.abs(rw), rh);
+          ctx2.restore();
+        }
+        if(big>65 && sh.s===1){
+          if(!G.night){
+            ctx2.fillStyle=rgb(mul(base,1.35),.72);
+            ctx2.fillRect(x0,yTop,rw,Math.max(.65,.28*sc));
+          }
+          ctx2.fillStyle=rgb(mul(base,.38),.78);
+          ctx2.fillRect(x0,yTop+Math.max(.7,.32*sc),rw,Math.max(.7,.42*sc));
+          // Dark recessed bridge observation windows + subtle glass sun-glint
+          if(!isRefl && big>120 && Math.abs(rw)>7 && rh>3.5){
+            const winY=yTop+rh*.26, winH=Math.max(1,Math.min(2.6,rh*.18));
+            ctx2.fillStyle=G.night?'rgba(8,14,18,.92)':'rgba(12,20,25,.88)';
+            ctx2.fillRect(x0+rw*.10, winY, rw*.80, winH);
+            // Tiny glass mullion glints catching daylight
+            if(!G.night && lit>.25){
+              ctx2.fillStyle=`rgba(235,246,252,${.45*lit*(1-haze)})`;
+              ctx2.fillRect(x0+rw*.18, winY, Math.max(.8,Math.abs(rw)*.06), winH*.7);
+              ctx2.fillRect(x0+rw*.62, winY, Math.max(.8,Math.abs(rw)*.05), winH*.7);
+            }
+          }
+        }
+      }
+      else if(sh.t==='m'){
+        const mx=X(sh.x), my0=Y(sh.y0), my1=Y(sh.y1);
+        ctx2.strokeStyle=cols[sh.s]; ctx2.lineWidth=Math.max(.85,sh.w*sc);
+        ctx2.beginPath(); ctx2.moveTo(mx,my0); ctx2.lineTo(mx,my1); ctx2.stroke();
+        // Tripod rear strut, crow's nest platform, yardarms & fluttering naval ensign
+        if(!isRefl && big>80){
+          const yw=Math.max(2.5, (T.B*.18)*sc);
+          const yMid=lerp(my0,my1,.72), yNest=lerp(my0,my1,.56);
+          ctx2.lineWidth=Math.max(.55,sh.w*sc*.52);
+          ctx2.beginPath();
+          ctx2.moveTo(mx-yw,yMid); ctx2.lineTo(mx+yw,yMid);
+          ctx2.moveTo(mx-yw*.55,yNest); ctx2.lineTo(mx+yw*.55,yNest);
+          if(T.L>=110){ // tripod leg brace
+            ctx2.moveTo(mx,yNest); ctx2.lineTo(mx-Math.sign(Lk||1)*yw*.9,my0);
+          }
+          ctx2.stroke();
+          // Small fluttering ensign/pennant on mast top
+          if(big>145){
+            const fw=Math.max(2.2,2.2*sc), fh=Math.max(1,1.0*sc);
+            const flW=Math.sin(G.rt*8+e.ph)*fh*.3;
+            ctx2.fillStyle=T.neutral?rgb(mix([220,190,45],fogCol,haze),.85):rgb(mix([155,32,28],fogCol,haze),.85);
+            ctx2.beginPath(); ctx2.moveTo(mx,my1+fh*.5); ctx2.lineTo(mx-fw,my1+fh*.7+flW); ctx2.lineTo(mx-fw,my1+fh*1.4+flW); ctx2.lineTo(mx,my1+fh*1.2); ctx2.closePath(); ctx2.fill();
+          }
+        }
+      }
+      else if(sh.t==='b'){
+        const bx0=X(sh.x), bx1=X(sh.x+sh.len), by=Y(sh.y), lw=Math.max(.85,sh.th*sc);
+        ctx2.strokeStyle=cols[sh.s]; ctx2.lineWidth=lw;
+        ctx2.beginPath(); ctx2.moveTo(bx0,by); ctx2.lineTo(bx1,by); ctx2.stroke();
+        if(!isRefl && big>110 && !G.night){
+          ctx2.strokeStyle=rgb(mul(h1,1.4),.52); ctx2.lineWidth=Math.max(.4,lw*.32);
+          ctx2.beginPath(); ctx2.moveTo(bx0,by-lw*.25); ctx2.lineTo(bx1,by-lw*.25); ctx2.stroke();
+        }
       }
     }
-    c.restore();
-    // horizontal wave-shimmer streaks slicing across the reflection
-    if(big>30 && !G.wx.fog){
+
+    // Fine deck fittings when zoomed in: stanchion railings, lifeboats on davits, cranes
+    if(!isRefl && big>135 && !T.sub){
+      const yDeck=Y(T.fb+.05), railH=Math.max(1.1,1.05*sc);
+      ctx2.strokeStyle=rgb(h2,.42); ctx2.lineWidth=Math.max(.45,.12*sc);
+      ctx2.beginPath(); ctx2.moveTo(X(-.47),yDeck-railH); ctx2.lineTo(X(.46),yDeck-railH); ctx2.stroke();
+      // Lifeboats slung along midships/quarterdeck
+      const boatPos=T.key==='tanker'?[-.24,-.16]:T.key==='merchant'?[-.15,.22]:[-.18,-.06];
+      const bl=Math.max(2.6,6.5*sc), bh2=Math.max(1.1,1.8*sc);
+      for(const bp of boatPos){
+        const bx2=X(bp), by2=Y(T.fb+1.6);
+        ctx2.fillStyle=rgb(mul(h1,1.15),.88);
+        ctx2.beginPath(); ctx2.ellipse(bx2,by2,bl*.5,bh2*.45,0,0,TAU); ctx2.fill();
+        ctx2.strokeStyle=rgb(h2,.65); ctx2.lineWidth=Math.max(.5,.18*sc);
+        ctx2.beginPath(); ctx2.moveTo(bx2-bl*.45,yDeck); ctx2.lineTo(bx2-bl*.45,by2-bh2*.5);
+        ctx2.moveTo(bx2+bl*.45,yDeck); ctx2.lineTo(bx2+bl*.45,by2-bh2*.5); ctx2.stroke();
+      }
+    }
+
+    // Neutral colours & night deck lights
+    if(T.neutral && big>14){
+      const fl=G.night?1.1:bright, hz=haze*.8;
+      for(const f0 of [-.22,.18]){ const x0=X(f0-.06), x1=X(f0+.06), y0=Y(T.fb-.6), y1=Y(1.2), fh=y1-y0;
+        ctx2.fillStyle=rgb(mix(mul([30,80,150],fl),pal.skyH,hz)); ctx2.fillRect(x0,y0,x1-x0,fh);
+        ctx2.fillStyle=rgb(mix(mul([235,195,45],fl),pal.skyH,hz)); ctx2.fillRect(X(f0-.02),y0,X(f0)-X(f0-.02),fh); ctx2.fillRect(x0,y0+fh*.4,x1-x0,fh*.2); }
+      if(G.night){
+        for(const lx of [-.4,-.3,-.05,.05,.12,.3,.45]){
+          const lxp=X(lx), lyp=Y(T.fb+1.5), lr=Math.max(1,.4*sc);
+          ctx2.fillStyle='rgba(255,215,120,.32)'; ctx2.beginPath(); ctx2.arc(lxp,lyp,lr*3.2,0,TAU); ctx2.fill();
+          ctx2.fillStyle='rgba(255,235,175,.95)'; ctx2.beginPath(); ctx2.arc(lxp,lyp,lr,0,TAU); ctx2.fill();
+        }
+      }
+    }
+
+    // Radio aerials & catenary forestays between masts
+    if(!isRefl && big>100 && T.masts.length>1){
+      ctx2.strokeStyle=rgb(h2,.52); ctx2.lineWidth=Math.max(.5,.12*sc);
+      const m=T.masts, xA=X(m[0][0]), yA=Y(m[0][1]), xB=X(m[1][0]), yB=Y(m[1][1]);
+      ctx2.beginPath();
+      ctx2.moveTo(xA,yA); ctx2.quadraticCurveTo((xA+xB)/2, (yA+yB)/2+Math.max(1.5,1.4*sc), xB, yB);
+      ctx2.moveTo(xA,yA); ctx2.lineTo(X(.5),Y(T.fb+2));
+      ctx2.moveTo(xB,yB); ctx2.lineTo(X(-.49),Y(T.fb+1.5));
+      ctx2.stroke();
+    }
+  };
+
+  // 1) REAL wave-displaced water reflection & waterline contact ambient occlusion below wl
+  if(big>10 && haze<.88){
+    const shipH=Math.max(12,(T.Hmax+5)*sc);
+    const reflH=Math.min(env.R*.45, Math.max(5, shipH*.62));
+    // dark contact shadow right under the hull
+    const aoH=Math.max(1.8, Math.min(9, T.fb*sc*.42));
+    const aoG=c.createLinearGradient(0,wl,0,wl+aoH);
+    aoG.addColorStop(0,`rgba(2,7,11,${.65*(1-haze)})`); aoG.addColorStop(1,'rgba(2,7,11,0)');
+    c.fillStyle=aoG;
+    c.fillRect(xMin-3, wl, big+6, aoH);
+
+    const reflAlpha=(G.night?.32:.30)*(1-haze)*clamp(1.12-G.wx.swell*.15,.22,1);
+    if(big>24 && reflAlpha>.03){
+      // Render actual painted ship into offscreen buffer, then slice into wave-rippled strips
+      const spanW=big*1.4+24, spanH=shipH+12;
+      const bSc=Math.min(1, 480/Math.max(spanW,1), 240/Math.max(spanH,1));
+      const bw=Math.max(16,Math.ceil(spanW*bSc)), bh=Math.max(12,Math.ceil(spanH*bSc));
+      const bg=SHIP_BUF.g;
+      bg.setTransform(1,0,0,1,0,0);
+      bg.clearRect(0,0,bw,bh);
+      bg.save();
+      bg.translate(bw/2, bh-2);
+      bg.scale(bSc, bSc);
+      if(tilt) bg.rotate(tilt);
+      bg.translate(-sx, -wl);
+      drawBody(bg, true);
+      bg.restore();
+
+      const slices=clamp(Math.round(reflH/2), 10, 32);
+      const dstStep=reflH/slices;
+      const srcH=Math.max(1, bh-2);
+      const ripAmp=Math.min(10, (1.4+G.wx.swell*1.4)*(big/140+.35));
       c.save();
-      c.fillStyle=rgb(mix(pal.seaH,pal.skyH,.35),.18*(1-haze));
-      for(let s_i=0;s_i<4;s_i++){
-        const sy=wl+2+s_i*Math.max(2,reflH*.22)+Math.sin(G.rt*2.1+s_i*3+e.ph)*1.2;
-        c.fillRect(Math.min(X(-.48),X(.48)), sy, big*.96, Math.max(.8, reflH*.07));
+      for(let si=0;si<slices;si++){
+        const u=si/slices;
+        const sy=srcH*(1-(si+1)/slices);
+        const sh2=Math.max(1, srcH/slices);
+        const dy=wl+si*dstStep;
+        const waveShift=Math.sin(si*.95+G.rt*3.4+e.ph)*ripAmp*(.3+.7*u) + Math.sin(si*2.1-G.rt*2.3)*ripAmp*.35;
+        c.globalAlpha=reflAlpha*(1-u*.82)*(.75+.25*Math.sin(si*1.6+G.rt*4.2));
+        c.drawImage(SHIP_BUF.c, 0, sy, bw, sh2, sx-spanW/2+waveShift, dy, spanW, dstStep+.6);
       }
       c.restore();
+    } else if(reflAlpha>.02){
+      // Lightweight reflection for distant ships
+      c.save(); c.beginPath(); c.rect(sx-big-20,wl,big*2+40,reflH+4); c.clip();
+      c.translate(sx,wl); c.scale(1,-0.5); if(tilt) c.rotate(tilt); c.translate(-sx,-wl);
+      c.globalAlpha=reflAlpha*.7; c.fillStyle=rgb(mix(mul(pal.ship[2],.5),pal.seaN,.5));
+      c.fillRect(xMin,Y(T.fb*1.4),big,Y(0)-Y(T.fb*1.4));
+      c.restore();
     }
-    // flickering orange firelight reflection on the sea when ship is burning
+
+    // Flickering orange firelight shimmer on the waves when burning
     if(e.fire>0){
       c.save(); c.globalCompositeOperation='lighter';
-      const flk=.7+.3*Math.sin(G.rt*17+e.ph);
-      const fw=Math.max(12,big*.65), fh=Math.max(8,reflH*1.1);
-      const fg=c.createRadialGradient(sx,wl+fh*.2,1,sx,wl+fh*.35,Math.max(fw,fh));
-      fg.addColorStop(0,`rgba(255,145,45,${.36*flk*(1-haze)})`);
-      fg.addColorStop(.5,`rgba(210,75,18,${.14*flk*(1-haze)})`);
+      const flk=.72+.28*Math.sin(G.rt*17+e.ph);
+      const fw=Math.max(14,big*.72), fh=Math.max(10,reflH*1.15);
+      const fg=c.createRadialGradient(sx,wl+fh*.22,1,sx,wl+fh*.35,Math.max(fw,fh));
+      fg.addColorStop(0,`rgba(255,155,50,${.42*flk*(1-haze)})`);
+      fg.addColorStop(.48,`rgba(215,78,18,${.18*flk*(1-haze)})`);
       fg.addColorStop(1,'rgba(180,45,10,0)');
       c.fillStyle=fg; c.fillRect(sx-fw,wl,fw*2,fh);
       c.restore();
     }
   }
 
-  // 2) Ship hull, 3D-shaded superstructure, naval camouflage, weathering & rigging
+  // 2) Main ship body clipped against a LIVE undulating ocean-wave waterline!
   c.save();
-  c.beginPath(); c.rect(sx-big-60, wl-(T.Hmax+20)*sc-80, big*2+120, (T.Hmax+20)*sc+80+1.4); c.clip();
+  const wAmp=clamp(.38*Math.sqrt(G.wx.swell)*sc, .35, 3.6);
+  const xL=sx-big-60, xR=sx+big+60, yTopClip=wl-(T.Hmax+20)*sc-80;
+  c.beginPath();
+  c.moveTo(xL, yTopClip); c.lineTo(xR, yTopClip);
+  const steps=Math.max(8, Math.min(28, Math.round((xR-xL)/14)));
+  for(let i=steps;i>=0;i--){
+    const wx2=lerp(xL,xR,i/steps);
+    const wy=wl + Math.sin(wx2*.055+G.rt*2.3+e.ph)*wAmp*.65 + Math.sin(wx2*.13-G.rt*3.1)*wAmp*.35 + .5;
+    c.lineTo(wx2, wy);
+  }
+  c.closePath(); c.clip();
   if(tilt){ c.translate(sx,wl); c.rotate(tilt); c.translate(-sx,-wl); }
-  const h0=col(0), h1=col(1), h2=col(2);
-  const sideGrad=(x0,x1,base)=>{
-    const g=c.createLinearGradient(x0,0,x1,0);
-    const kL=sunAlong>0?1.14:.86, kR=sunAlong>0?.84:1.14;
-    g.addColorStop(0,rgb(mul(base,kL))); g.addColorStop(.5,rgb(base)); g.addColorStop(1,rgb(mul(base,kR)));
-    return g;
-  };
+  drawBody(c, false);
 
-  for(const sh of T.prof){
-    if(sh.t==='p'){
-      path(sh.pts);
-      if(sh.hull){
-        const g=c.createLinearGradient(0,Y(T.fb+1.5),0,Y(-.5));
-        g.addColorStop(0,rgb(mul(h0,1.22))); g.addColorStop(.28,rgb(mul(h0,1.06))); g.addColorStop(.68,rgb(h0)); g.addColorStop(1,rgb(mul(h0,.52)));
-        c.fillStyle=g; c.fill();
-        if(big>24){
-          c.save(); c.clip();
-          const xMin=Math.min(X(-.5),X(.5)), xMax=Math.max(X(-.5),X(.5));
-          // subtle Kriegsmarine Baltic/Atlantic diagonal camouflage bands on warships
-          if(!T.neutral && T.key!=='tanker' && T.key!=='uboat' && !G.night && big>45){
-            const cDark=rgb(mix(mul(pal.ship[2],bright*.85),fogCol,haze),.52);
-            const cLite=rgb(mix(mul(pal.ship[1],bright*1.28),fogCol,haze),.28);
-            const stripes=[[-.36,.08,cDark],[-.18,.07,cLite],[.04,.09,cDark],[.24,.07,cLite],[.36,.08,cDark]];
-            for(const [sx0,sw,scol] of stripes){
-              c.fillStyle=scol; c.beginPath();
-              c.moveTo(X(sx0),Y(-1)); c.lineTo(X(sx0+sw),Y(-1));
-              c.lineTo(X(sx0+sw+.04),Y(T.fb+4)); c.lineTo(X(sx0+.04),Y(T.fb+4)); c.closePath(); c.fill();
-            }
-          }
-          // dark red-oxide anti-fouling boot-topping stripe at waterline
-          const bootCol=mix(mul(G.night?[14,8,8]:[62,28,24],bright),fogCol,haze);
-          c.fillStyle=rgb(bootCol,.92);
-          c.fillRect(xMin, Y(.85), big, Y(-1.2)-Y(.85));
-          // dark waterline wet belt
-          c.fillStyle=rgb(mul(h0,.38),.85);
-          c.fillRect(xMin, Y(.35), big, Y(-.8)-Y(.35));
-          // sunlit upper sheer / gunwale highlight
-          c.fillStyle=rgb(mul(h0,G.night?1.25:1.36),.85);
-          c.fillRect(xMin, Y(T.fb+.15), big, Math.max(.7,.35*sc));
-          // bow flare specular catch
-          if(!G.night && big>60){
-            const bowX=X(.48), bGrad=c.createLinearGradient(bowX,Y(T.fb+3),X(.32),Y(0));
-            bGrad.addColorStop(0,`rgba(235,242,245,${.22*(1-haze)*(.5+.5*lit)})`); bGrad.addColorStop(1,'rgba(235,242,245,0)');
-            c.fillStyle=bGrad; c.fillRect(xMin,Y(T.fb+4),big,Y(-1)-Y(T.fb+4));
-          }
-          // hull plating seams, vertical salt/rust weathering & recessed portholes
-          if(big>110 && !G.night){
-            c.strokeStyle=rgb(mul(h0,.62),.24); c.lineWidth=Math.max(.5,.16*sc);
-            c.beginPath(); c.moveTo(xMin,Y(T.fb*.5)); c.lineTo(xMax,Y(T.fb*.5)); c.stroke();
-            // subtle vertical rust/drainage streaks below scuppers
-            c.fillStyle=rgb(mix([92,58,42],fogCol,haze),.22);
-            for(let rx0=-.4;rx0<=.4;rx0+=.11){
-              const rw=Math.max(.7,.35*sc);
-              c.fillRect(X(rx0),Y(T.fb*.85),rw,Y(T.fb*.25)-Y(T.fb*.85));
-            }
-          }
-          if(big>170 && T.L>=85){
-            const st=7/T.L, ph=Math.max(1,.48*sc);
-            for(let x=-.42;x<.4;x+=st){
-              if(x>-.05&&x<.08) continue;
-              const px=X(x), py=Y(T.fb*.56);
-              c.fillStyle=rgb(mul(h0,.32),.95); c.beginPath(); c.arc(px,py,ph*.55,0,TAU); c.fill();
-              if(!G.night){ c.fillStyle=rgb(mul(h0,1.35),.45); c.fillRect(px-ph*.4,py+ph*.4,ph*.8,Math.max(.5,ph*.22)); }
-            }
-          }
-          c.restore();
-        }
-      } else {
-        // turrets & funnels: 3D directional shading
-        const xs=sh.pts.map(p=>X(p[0])), ys=sh.pts.map(p=>Y(p[1]));
-        const x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys);
-        const base=col(sh.s);
-        if(sh.fun){
-          const fg=c.createLinearGradient(x0,y0,x1,y0);
-          fg.addColorStop(0,rgb(mul(base,sunAlong>0?1.18:.72)));
-          fg.addColorStop(.45,rgb(mul(base,1.06)));
-          fg.addColorStop(1,rgb(mul(base,sunAlong>0?.65:1.15)));
-          c.fillStyle=fg; c.fill();
-          // soot darkening near funnel crown
-          if(big>40){
-            c.save(); c.clip();
-            const sg=c.createLinearGradient(0,y0,0,y0+(y1-y0)*.32);
-            sg.addColorStop(0,'rgba(12,14,16,.65)'); sg.addColorStop(1,'rgba(12,14,16,0)');
-            c.fillStyle=sg; c.fillRect(x0-2,y0,x1-x0+4,(y1-y0)*.35);
-            c.restore();
-          }
-        } else {
-          c.fillStyle=sideGrad(x0,x1,base); c.fill();
-          // crisp top sunlit edge on gun turrets
-          if(big>80 && !G.night){
-            c.strokeStyle=rgb(mul(base,1.32),.55); c.lineWidth=Math.max(.6,.2*sc);
-            c.beginPath(); c.moveTo(X(sh.pts[3][0]),Y(sh.pts[3][1])); c.lineTo(X(sh.pts[2][0]),Y(sh.pts[2][1])); c.stroke();
-          }
-        }
-      }
-    }
-    else if(sh.t==='r'){
-      const x0=X(sh.x0), x1=X(sh.x1), yTop=Y(sh.y1), yBot=Y(sh.y0);
-      const rw=x1-x0, rh=yBot-yTop;
-      const base=col(sh.s);
-      c.fillStyle=big>35 ? sideGrad(x0,x1,base) : cols[sh.s];
-      c.fillRect(x0,yTop,rw,rh);
-      if(big>75 && sh.s===1){
-        // sunlit roof rim + cast shadow under deck overhang
-        if(!G.night){
-          c.fillStyle=rgb(mul(base,1.3),.65);
-          c.fillRect(x0,yTop,rw,Math.max(.6,.28*sc));
-        }
-        c.fillStyle=rgb(mul(base,.42),.75);
-        c.fillRect(x0,yTop+Math.max(.7,.32*sc),rw,Math.max(.7,.42*sc));
-        // dark bridge observation slit windows on upper superstructure blocks
-        if(big>140 && Math.abs(rw)>8 && rh>4){
-          const winY=yTop+rh*.28, winH=Math.max(1,Math.min(2.5,rh*.16));
-          c.fillStyle=G.night?'rgba(8,14,18,.9)':'rgba(16,24,28,.82)';
-          c.fillRect(x0+rw*.12, winY, rw*.76, winH);
-        }
-      }
-    }
-    else if(sh.t==='m'){
-      const mx=X(sh.x), my0=Y(sh.y0), my1=Y(sh.y1);
-      c.strokeStyle=cols[sh.s]; c.lineWidth=Math.max(.85,sh.w*sc);
-      c.beginPath(); c.moveTo(mx,my0); c.lineTo(mx,my1); c.stroke();
-      // yardarms & crow's nest crossbar when zoomed in
-      if(big>90){
-        const yw=Math.max(2.5, (T.B*.16)*sc);
-        const yMid=lerp(my0,my1,.72);
-        c.lineWidth=Math.max(.55,sh.w*sc*.55);
-        c.beginPath(); c.moveTo(mx-yw,yMid); c.lineTo(mx+yw,yMid); c.stroke();
-      }
-    }
-    else if(sh.t==='b'){
-      // gun barrel with subtle metallic top highlight
-      const bx0=X(sh.x), bx1=X(sh.x+sh.len), by=Y(sh.y), lw=Math.max(.8,sh.th*sc);
-      c.strokeStyle=cols[sh.s]; c.lineWidth=lw;
-      c.beginPath(); c.moveTo(bx0,by); c.lineTo(bx1,by); c.stroke();
-      if(big>120 && !G.night){
-        c.strokeStyle=rgb(mul(h1,1.35),.45); c.lineWidth=Math.max(.4,lw*.32);
-        c.beginPath(); c.moveTo(bx0,by-lw*.25); c.lineTo(bx1,by-lw*.25); c.stroke();
-      }
-    }
-  }
-  // neutral ships paint their national colours on the hull, and run lit at night
-  if(T.neutral && big>14){
-    const fl=G.night?1.1:bright, hz=haze*.8;
-    for(const f0 of [-.22,.18]){ const x0=X(f0-.06), x1=X(f0+.06), y0=Y(T.fb-.6), y1=Y(1.2), fh=y1-y0;
-      c.fillStyle=rgb(mix(mul([30,80,150],fl),pal.skyH,hz)); c.fillRect(x0,y0,x1-x0,fh);
-      c.fillStyle=rgb(mix(mul([235,195,45],fl),pal.skyH,hz)); c.fillRect(X(f0-.02),y0,X(f0)-X(f0-.02),fh); c.fillRect(x0,y0+fh*.4,x1-x0,fh*.2); }
-    if(G.night){
-      for(const lx of [-.4,-.3,-.05,.05,.12,.3,.45]){
-        const lxp=X(lx), lyp=Y(T.fb+1.5), lr=Math.max(1,.4*sc);
-        c.fillStyle='rgba(255,215,120,.32)'; c.beginPath(); c.arc(lxp,lyp,lr*3.2,0,TAU); c.fill();
-        c.fillStyle='rgba(255,235,175,.95)'; c.beginPath(); c.arc(lxp,lyp,lr,0,TAU); c.fill();
-      }
-    }
-  }
-  // radio aerials & forestay strung between masts with gentle catenary sag
-  if(big>120 && T.masts.length>1){
-    c.strokeStyle=rgb(h2,.55); c.lineWidth=Math.max(.5,.12*sc);
-    const m=T.masts, xA=X(m[0][0]), yA=Y(m[0][1]), xB=X(m[1][0]), yB=Y(m[1][1]);
-    c.beginPath();
-    c.moveTo(xA,yA); c.quadraticCurveTo((xA+xB)/2, (yA+yB)/2+Math.max(1.5,1.4*sc), xB, yB);
-    c.moveTo(xA,yA); c.lineTo(X(.5),Y(T.fb+2));
-    c.moveTo(xB,yB); c.lineTo(X(-.49),Y(T.fb+1.5));
-    c.stroke();
-  }
-  // frothy bow wave, side hull wash & churning stern wake
-  if(e.v>1.2 && !e.sinking){
-    const fa=clamp(e.v/11,0,1)*(1-haze)*(G.night?.42+flare*.42:.9);
-    const bw=Math.max(4,T.B*(1.25+e.v*.09)*sc), bh=Math.max(1.8,(1.15+e.v*.2)*sc);
-    c.globalAlpha=fa*.95; c.drawImage(SPR.foam,X(.49)-bw*.55,wl-bh*.85,bw*1.1,bh*1.35);
-    c.globalAlpha=fa*.75; c.drawImage(SPR.puff,X(.49)-bw*.25,wl-bh*1.05,bw*.55,bh*1.1);
-    c.globalAlpha=fa*.85; c.drawImage(SPR.foam,X(-.5)-bw*.85,wl-bh*.55,bw*1.7,bh*1.05);
-    c.globalAlpha=fa*.42; c.drawImage(SPR.foam,Math.min(X(-.5),X(.5)),wl-bh*.4,big,bh*.7);
+  // 3) Turbulent bow wave spray, hull-side wash & churning stern whitewater
+  if(e.v>1.1 && !e.sinking){
+    const fa=clamp(e.v/10.5,0,1)*(1-haze)*(G.night?.44+flare*.42:.92);
+    const bw=Math.max(4.5,T.B*(1.35+e.v*.10)*sc), bh=Math.max(2,(1.25+e.v*.24)*sc);
+    // Curling bow-wave rooster tail climbing the stem
+    c.globalAlpha=fa; c.drawImage(SPR.foam,X(.49)-bw*.58,wl-bh*.95,bw*1.16,bh*1.45);
+    c.globalAlpha=fa*.85; c.drawImage(SPR.puff,X(.47)-bw*.28,wl-bh*1.25,bw*.56,bh*1.35);
+    // Secondary shoulder wave breaking back along the forward hull
+    c.globalAlpha=fa*.52; c.drawImage(SPR.foam,X(.32)-bw*.55,wl-bh*.65,bw*1.2,bh*.9);
+    // Churning whitewater at stern propellers
+    c.globalAlpha=fa*.88; c.drawImage(SPR.foam,X(-.5)-bw*.95,wl-bh*.58,bw*1.9,bh*1.1);
+    // Continuous waterline foam collar hugging the hull
+    c.globalAlpha=fa*.46; c.drawImage(SPR.foam,xMin,wl-bh*.42,big,bh*.75);
     c.globalAlpha=1;
   }
   c.restore();
 }
 function drawShipWake(c,env,e){
-  const a0=(G.night?.20:.38)*(1-G.wx.fog*.5);
+  const a0=(G.night?.22:.42)*(1-G.wx.fog*.5);
   for(const q of e.trail){
     const pr=proj(env,q.x,q.y,0); if(!pr||pr.d<15) continue;
-    const age=G.t-q.t, w=(q.w+age*.6)*pr.sc*2.2, h=Math.max(.9,w*env.eye/pr.d*1.45);
-    c.globalAlpha=a0*Math.pow(1-age/45,1.5); c.drawImage(SPR.foam,pr.x-w/2+q.j*pr.sc,pr.y-h/2,w,h);
+    const age=G.t-q.t, w=(q.w+age*.65)*pr.sc*2.3, h=Math.max(.9,w*env.eye/pr.d*1.48);
+    c.globalAlpha=a0*Math.pow(1-age/45,1.45); c.drawImage(SPR.foam,pr.x-w/2+q.j*pr.sc,pr.y-h/2,w,h);
   }
   c.globalAlpha=1;
 }
-function drawFx(c,pr,p){
+function drawFx(c,env,pr,p){
   const k=p.life/p.max, r=Math.max(.8,p.r*pr.sc);
   let a;
   if(p.k==='water') a=p.a*Math.pow(1-k,1.25);
   else if(p.k==='mist') a=p.a*Math.sin(Math.PI*k);
-  else if(p.k==='fire'||p.k==='flash') a=p.a*(1-k);
+  else if(p.k==='fire'||p.k==='flash'||p.k==='ring') a=p.a*(1-k);
   else a=p.a*Math.min(1,k*5)*(1-k);
   if(G.wx.fog) a*=clamp(1-pr.d/(5000*G.wx.vis),0,1);
   if(a<=.004) return;
+  if(p.k==='ring'){
+    // Expanding blast shockwave ring racing across the water surface
+    const rh=Math.max(1.2, r*env.eye/pr.d*1.8);
+    c.save();
+    c.strokeStyle=G.night?`rgba(200,220,235,${a*.55})`:`rgba(240,250,252,${a*.72})`;
+    c.lineWidth=Math.max(1, 3.2*(1-k));
+    c.beginPath(); c.ellipse(pr.x,pr.y,r,rh,0,0,TAU); c.stroke();
+    c.restore();
+    return;
+  }
   if(p.k==='fire'||p.k==='flash'){
     c.globalCompositeOperation='lighter'; c.globalAlpha=a;
     c.drawImage(SPR.fire,pr.x-r,pr.y-r,r*2,r*2);
     c.globalCompositeOperation='source-over';
-  } else if(p.k==='smoke'||p.k==='fsmoke'){
-    c.globalAlpha=a*(G.night?.6:1)*(p.k==='fsmoke'?.85:1);
+  } else if(p.k==='fsmoke'){
+    c.globalAlpha=a*(G.night?.55:.88);
+    c.drawImage(SPR.fsmoke[p.v],pr.x-r*1.15,pr.y-r*.9,r*2.3,r*1.8);
+  } else if(p.k==='smoke'){
+    c.globalAlpha=a*(G.night?.65:1);
     c.drawImage(SPR.smoke[p.v],pr.x-r,pr.y-r,r*2,r*2);
   } else if(p.k==='water'){
-    c.globalAlpha=a*(G.night?.48:.95);
-    c.drawImage(SPR.puff,pr.x-r*.85,pr.y-r*1.15,r*1.7,r*2.2);
+    c.globalAlpha=a*(G.night?.5:.96);
+    c.drawImage(SPR.puff,pr.x-r*.82,pr.y-r*1.2,r*1.64,r*2.3);
   } else {
-    c.globalAlpha=a*(G.night?.45:.85);
+    c.globalAlpha=a*(G.night?.45:.86);
     c.drawImage(SPR.puff,pr.x-r,pr.y-r,r*2,r*2);
   }
   c.globalAlpha=1;
@@ -2573,24 +2853,40 @@ function drawUnder(c,{R,CX,CY,t,eye}){
 function drawWet(c,R,CX,CY){
   G.wet*=.986;
   const w=G.wet;
-  for(let i=0;i<28;i++){
+  // Translucent wavy seawater meniscus draining down the objective lens right after surfacing
+  if(w>.35){
+    const sheetA=clamp((w-.35)/.65,0,1);
+    const yEdge=CY-R + (1-sheetA)*R*2.05;
+    c.save();
+    const sg=c.createLinearGradient(0,yEdge,0,CY+R);
+    sg.addColorStop(0,`rgba(215,238,240,${.26*sheetA})`);
+    sg.addColorStop(.12,`rgba(30,68,74,${.24*sheetA})`);
+    sg.addColorStop(1,`rgba(12,34,40,${.14*sheetA})`);
+    c.fillStyle=sg;
+    c.beginPath(); c.moveTo(CX-R,CY+R);
+    for(let x=CX-R;x<=CX+R;x+=10){
+      const yy=yEdge+Math.sin(x*.045+G.rt*5)*R*.028+Math.sin(x*.11-G.rt*3)*R*.012;
+      c.lineTo(x,yy);
+    }
+    c.lineTo(CX+R,CY+R); c.closePath(); c.fill();
+    c.restore();
+  }
+  for(let i=0;i<30;i++){
     const a=i*2.39996, rad=R*Math.sqrt((i*.6180339)%1)*.94;
-    const dr=R*(.011+.007*(i%4));
-    const slide=(1-w)*R*(.22+.18*(i%3)/2);
+    const dr=R*(.010+.007*(i%4));
+    const slide=(1-w)*R*(.24+.20*(i%3)/2);
     const x=CX+Math.cos(a)*rad, y=CY+Math.sin(a)*rad+slide;
-    // subtle wet streak trail above sliding droplet
     if(slide>dr){
       const tg=c.createLinearGradient(x,y-slide*.5,x,y);
-      tg.addColorStop(0,'rgba(210,230,232,0)'); tg.addColorStop(1,`rgba(210,230,232,${.11*w})`);
-      c.strokeStyle=tg; c.lineWidth=dr*.7; c.beginPath(); c.moveTo(x,y-Math.min(slide*.5,R*.18)); c.lineTo(x,y); c.stroke();
+      tg.addColorStop(0,'rgba(210,230,234,0)'); tg.addColorStop(1,`rgba(210,230,234,${.12*w})`);
+      c.strokeStyle=tg; c.lineWidth=dr*.65; c.beginPath(); c.moveTo(x,y-Math.min(slide*.5,R*.2)); c.lineTo(x,y); c.stroke();
     }
-    // refractive droplet body (dark bottom meniscus + bright top specular glint)
     const dg=c.createRadialGradient(x-dr*.28,y-dr*.3,dr*.08,x,y,dr);
-    dg.addColorStop(0,`rgba(245,252,255,${.42*w})`);
-    dg.addColorStop(.55,`rgba(180,210,215,${.12*w})`);
-    dg.addColorStop(.86,`rgba(15,28,32,${.28*w})`);
+    dg.addColorStop(0,`rgba(248,254,255,${.48*w})`);
+    dg.addColorStop(.52,`rgba(180,212,218,${.14*w})`);
+    dg.addColorStop(.86,`rgba(10,24,30,${.32*w})`);
     dg.addColorStop(1,'rgba(0,0,0,0)');
-    c.fillStyle=dg; c.beginPath(); c.ellipse(x,y,dr*.9,dr*1.12,0,0,TAU); c.fill();
+    c.fillStyle=dg; c.beginPath(); c.ellipse(x,y,dr*.88,dr*1.14,0,0,TAU); c.fill();
   }
 }
 function drawRain(c,R,CX,CY,t){

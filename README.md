@@ -1,6 +1,6 @@
 # Periscope Depth
 
-Version 2.6 (shown as **v2.6** next to the title in the game). See the version history at the bottom.
+Version 2.7 (shown as **v2.7** next to the title in the game). See the version history at the bottom.
 
 A WW2 submarine stealth game, played through the periscope. North Atlantic, 1942: you command an Allied submarine on a campaign against the German surface fleet. Hunt warships, raid harbours and rescue downed airmen without being found.
 
@@ -94,6 +94,7 @@ The crew's lines are pre-recorded audio clips made with [Piper](https://github.c
 | Lookout | VCTK speaker p279 | VCTK corpus, CC BY 4.0 |
 
 ## Version history
+- **2.7** — Next-level photorealism: 3D parallax trochoidal North Atlantic ocean swells with capillary micro-facets, 6-octave Beer-Lambert/Henyey-Greenstein volumetric clouds and crepuscular sunbeams, procedural weathered-steel naval textures, live wave-occluded ship waterlines, true wave-displaced offscreen water reflections, naval deck fittings (lifeboats, railings, anchor hawsepipes, fluttering ensigns, bridge window glints, cast shadows), water-surface blast shockwave rings, sun prism lens-ghosting, draining lens water meniscus, and knurled brass eyepiece hardware.
 - **2.6** — Photorealistic rendering overhaul: real-time WebGL North Atlantic ocean with multi-octave swells, Fresnel sky reflections, subsurface scattering, sun/moon glitter and whitecaps; volumetric self-shadowed cloud decks; 3D-shaded warships with waterline reflections, anti-fouling boot-topping, Baltic/Atlantic camouflage, weathering and frothy wakes; refractive water droplets, coated-glass optics, and machined brass control-room gauges.
 - **2.5** — Fix: buying refit upgrades no longer jumps the end-of-mission screen to the bottom.
 - **2.4** — Controls regrouped into the boat's stations (Periscope, Torpedo firing, Helm & engines, Diving, Sonar & nav), each with a brass nameplate, plain-English labels with captions, indicator lamps, an engine-telegraph readout and hover tooltips.
